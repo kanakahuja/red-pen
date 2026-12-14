@@ -1,0 +1,1277 @@
+{
+  "schema": "redpen/v1",
+  "schema_version": "1.5",
+  "evaluation_id": "RP-EXAMPLE-0001",
+  "file": "example-answer-copy.pdf",
+  "started_at": "2026-01-15T09:00:00.000Z",
+  "exported_at": "2026-01-15T10:00:00.000Z",
+  "minutes_spent": 60,
+  "cohort": "upsc",
+  "meta": {
+    "copyId": "example-answer-copy",
+    "test": "EXAMPLE-TEST",
+    "student_name": "Example Student (illustrative)",
+    "reviewer": "Example Reviewer (illustrative)",
+    "subject": "Economy",
+    "test_code": "EXAMPLE-TEST",
+    "file_base": "EXAMPLE-TEST_Example-Student-(illustrative)"
+  },
+  "copy": {
+    "file": "example-answer-copy.pdf",
+    "page_count": 2,
+    "kind": "pdf",
+    "size_bytes": 123456,
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "position_units": "position = fractions (0 to 1) of the page as opened, origin top-left; position_px = the same in that page's own units (PDF points, or image pixels); position_as_shown = after the page was turned (see page_rotation)",
+  "test_total_marks": 20,
+  "pages": [
+    {
+      "width": 595.28,
+      "height": 841.89,
+      "rotation": 0,
+      "unit": "pt",
+      "frame": "as_opened"
+    },
+    {
+      "width": 595.28,
+      "height": 841.89,
+      "rotation": 0,
+      "unit": "pt",
+      "frame": "as_opened"
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "max_marks": 10,
+      "marks_obtained": 3,
+      "attempted": true,
+      "annotation_counts": {
+        "total": 15,
+        "box_red": 1,
+        "box_yellow": 0,
+        "box_green": 0,
+        "tick": 1,
+        "cross": 1,
+        "underline": 1,
+        "strike": 1,
+        "score": 1,
+        "stamp": 1,
+        "text": 3,
+        "circle": 1,
+        "pen": 1,
+        "bracket_open": 1,
+        "bracket_close": 1,
+        "arrow": 1
+      },
+      "pages_marked": [
+        1
+      ],
+      "feedback_count": 2,
+      "comment": "",
+      "parameters": [
+        {
+          "name": "Introduction",
+          "marks": 3,
+          "max_marks": 5,
+          "feedback": ""
+        },
+        {
+          "name": "Content",
+          "marks": 2.5,
+          "max_marks": 5,
+          "feedback": "Key point on the exchange-rate condition is wrong."
+        },
+        {
+          "name": "Conclusion",
+          "marks": 3,
+          "max_marks": 5,
+          "feedback": ""
+        },
+        {
+          "name": "Language",
+          "marks": 3.5,
+          "max_marks": 5,
+          "feedback": ""
+        },
+        {
+          "name": "Presentation",
+          "marks": 3,
+          "max_marks": 5,
+          "feedback": ""
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "max_marks": 10,
+      "marks_obtained": 4,
+      "attempted": true,
+      "annotation_counts": {
+        "total": 3,
+        "box_red": 0,
+        "box_yellow": 0,
+        "box_green": 1,
+        "tick": 1,
+        "cross": 0,
+        "underline": 0,
+        "strike": 0,
+        "score": 1,
+        "stamp": 0,
+        "text": 0,
+        "circle": 0,
+        "pen": 0,
+        "bracket_open": 0,
+        "bracket_close": 0,
+        "arrow": 0
+      },
+      "pages_marked": [
+        2
+      ],
+      "feedback_count": 1,
+      "comment": "",
+      "parameters": [
+        {
+          "name": "Introduction",
+          "marks": 3,
+          "max_marks": 5,
+          "feedback": ""
+        },
+        {
+          "name": "Content",
+          "marks": 2.5,
+          "max_marks": 5,
+          "feedback": ""
+        },
+        {
+          "name": "Conclusion",
+          "marks": 3,
+          "max_marks": 5,
+          "feedback": ""
+        },
+        {
+          "name": "Language",
+          "marks": 3.5,
+          "max_marks": 5,
+          "feedback": ""
+        },
+        {
+          "name": "Presentation",
+          "marks": 3,
+          "max_marks": 5,
+          "feedback": ""
+        }
+      ]
+    }
+  ],
+  "overall_summary": "Good structure and relevant points; the analysis stays shallow in places, so link each point to its effect.",
+  "totals": {
+    "marks_obtained": 7,
+    "total_marks": 20,
+    "percent": 35,
+    "remark": "Keep Practicing",
+    "questions_attempted": 2,
+    "questions_not_attempted": []
+  },
+  "needs_ops_review": false,
+  "cover_total": {
+    "written": true,
+    "value": "7/20",
+    "matches_total": true,
+    "page": 1,
+    "position": {
+      "x": 0.82,
+      "y": 0.08
+    }
+  },
+  "final_check": {
+    "completed_at": "2026-01-15T09:58:00.000Z",
+    "checks": [
+      "marks",
+      "pages",
+      "guidelines"
+    ],
+    "total_confirmed": "7 out of 20",
+    "cover_total_written": "7/20",
+    "no_bonus_marks_confirmed": true,
+    "warnings_shown": [],
+    "warnings": [],
+    "question_flags": [],
+    "page_flags": [],
+    "pages_viewed": [
+      1,
+      2
+    ],
+    "pages_not_viewed": [],
+    "input_errors": []
+  },
+  "annotation_counts": {
+    "total": 18,
+    "box_red": 1,
+    "box_yellow": 0,
+    "box_green": 1,
+    "tick": 2,
+    "cross": 1,
+    "underline": 1,
+    "strike": 1,
+    "score": 2,
+    "stamp": 1,
+    "text": 3,
+    "circle": 1,
+    "pen": 1,
+    "bracket_open": 1,
+    "bracket_close": 1,
+    "arrow": 1
+  },
+  "iteration": {
+    "iteration_id": "it-RP-EXAMPLE-0001-1",
+    "iteration_no": 1,
+    "actor": "sme",
+    "evaluation_id": "RP-EXAMPLE-0001",
+    "manifest_file_id": "redpen-20260115T090000-614fb79f",
+    "manifest_fingerprint": "614fb79f10915aa6",
+    "created_at": "2026-01-15T09:00:00.000Z",
+    "saved_at": "2026-01-15T10:00:00.000Z",
+    "found_in": "annotations"
+  },
+  "iterations": [
+    {
+      "iteration_id": "it-RP-EXAMPLE-0001-1",
+      "iteration_no": 1,
+      "actor": "sme",
+      "evaluation_id": "RP-EXAMPLE-0001",
+      "manifest_file_id": "redpen-20260115T090000-614fb79f",
+      "manifest_fingerprint": "614fb79f10915aa6",
+      "created_at": "2026-01-15T09:00:00.000Z",
+      "saved_at": "2026-01-15T10:00:00.000Z",
+      "found_in": "annotations"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "b1lrg4d",
+      "type": "score",
+      "page": 1,
+      "scope": "test_total",
+      "x": 0.82,
+      "y": 0.08,
+      "score": "7/20",
+      "source": "reviewer",
+      "annotation_id": "a-b37ba019df48",
+      "position": {
+        "x": 0.82,
+        "y": 0.08
+      },
+      "position_px": {
+        "x": 488.1,
+        "y": 67.4
+      },
+      "bb": [
+        [
+          0.7666,
+          0.063
+        ],
+        [
+          0.8734,
+          0.097
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.82,
+          0.08
+        ],
+        "scale": 1,
+        "approximate": true
+      },
+      "sequence": 16,
+      "created_at": "2026-01-15T09:20:00.000Z"
+    },
+    {
+      "id": "sw0os7p",
+      "type": "score",
+      "page": 1,
+      "question": 1,
+      "x": 0.9,
+      "y": 0.2,
+      "score": "3",
+      "source": "reviewer",
+      "annotation_id": "a-6462bbe9c1dd",
+      "position": {
+        "x": 0.9,
+        "y": 0.2
+      },
+      "position_px": {
+        "x": 535.8,
+        "y": 168.4
+      },
+      "bb": [
+        [
+          0.868,
+          0.183
+        ],
+        [
+          0.932,
+          0.217
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.9,
+          0.2
+        ],
+        "scale": 1,
+        "approximate": true
+      },
+      "sequence": 15,
+      "created_at": "2026-01-15T09:19:00.000Z"
+    },
+    {
+      "id": "4lkcngk",
+      "type": "box",
+      "page": 1,
+      "question": 1,
+      "x": 0.14,
+      "y": 0.3,
+      "width": 0.72,
+      "height": 0.08,
+      "color": "red",
+      "polarity": "negative",
+      "number": 1,
+      "feedback": "Impossible trinity needs a FIXED exchange rate, not an open one.",
+      "source": "reviewer",
+      "annotation_id": "a-0a9c709d35ce",
+      "position": {
+        "x": 0.14,
+        "y": 0.3,
+        "width": 0.72,
+        "height": 0.08
+      },
+      "position_px": {
+        "x": 83.3,
+        "y": 252.6,
+        "width": 428.6,
+        "height": 67.4
+      },
+      "bb": [
+        [
+          0.14,
+          0.3
+        ],
+        [
+          0.86,
+          0.38
+        ]
+      ],
+      "bb_source": "computed",
+      "tone": "negative",
+      "sequence": 1,
+      "created_at": "2026-01-15T09:05:00.000Z"
+    },
+    {
+      "id": "76fm7zt",
+      "type": "text",
+      "page": 1,
+      "question": 1,
+      "x": 0.66,
+      "y": 0.4,
+      "width": 0.3,
+      "text": "Wrong: it is a fixed exchange rate that conflicts with free capital flow.",
+      "font_size": 9,
+      "align": "left",
+      "rotation": 0,
+      "polarity": "negative",
+      "source": "reviewer",
+      "annotation_id": "a-0d31f5e0bc68",
+      "position": {
+        "x": 0.66,
+        "y": 0.4
+      },
+      "position_px": {
+        "x": 392.9,
+        "y": 336.8
+      },
+      "bb": [
+        [
+          0.66,
+          0.4
+        ],
+        [
+          0.96,
+          0.4707
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "fontSize": 9,
+        "align": "left",
+        "rotationDeg": 0,
+        "lines": 4,
+        "approximate": true
+      },
+      "tone": "negative",
+      "sequence": 2,
+      "created_at": "2026-01-15T09:06:00.000Z"
+    },
+    {
+      "id": "g0ba09e",
+      "type": "circle",
+      "page": 1,
+      "question": 1,
+      "x": 0.5,
+      "y": 0.44,
+      "width": 0.12,
+      "height": 0.04,
+      "source": "reviewer",
+      "annotation_id": "a-bcf469b92f4d",
+      "position": {
+        "x": 0.5,
+        "y": 0.44,
+        "width": 0.12,
+        "height": 0.04
+      },
+      "position_px": {
+        "x": 297.6,
+        "y": 370.4,
+        "width": 71.4,
+        "height": 33.7
+      },
+      "bb": [
+        [
+          0.5,
+          0.44
+        ],
+        [
+          0.62,
+          0.48
+        ]
+      ],
+      "bb_source": "computed",
+      "tone": "negative",
+      "sequence": 7,
+      "created_at": "2026-01-15T09:11:00.000Z"
+    },
+    {
+      "id": "v61igrq",
+      "type": "underline",
+      "page": 1,
+      "question": 1,
+      "x": 0.16,
+      "y": 0.47,
+      "width": 0.3,
+      "polarity": "negative",
+      "feedback": "Define the term first.",
+      "source": "reviewer",
+      "annotation_id": "a-7bec37908e33",
+      "position": {
+        "x": 0.16,
+        "y": 0.47,
+        "width": 0.3,
+        "height": 0
+      },
+      "position_px": {
+        "x": 95.2,
+        "y": 395.7,
+        "width": 178.6,
+        "height": 0
+      },
+      "bb": [
+        [
+          0.16,
+          0.469
+        ],
+        [
+          0.46,
+          0.471
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "line": {
+          "x0": 0.16,
+          "x1": 0.46,
+          "y": 0.47
+        }
+      },
+      "tone": "negative",
+      "sequence": 5,
+      "created_at": "2026-01-15T09:09:00.000Z"
+    },
+    {
+      "id": "gpv3opg",
+      "type": "text",
+      "page": 1,
+      "question": 1,
+      "x": 0.66,
+      "y": 0.52,
+      "width": 0.3,
+      "text": "Explain how a rate cut causes outflows and rupee pressure.",
+      "font_size": 9,
+      "align": "left",
+      "rotation": 0,
+      "polarity": "neutral",
+      "source": "reviewer",
+      "annotation_id": "a-abcd3b511d41",
+      "position": {
+        "x": 0.66,
+        "y": 0.52
+      },
+      "position_px": {
+        "x": 392.9,
+        "y": 437.8
+      },
+      "bb": [
+        [
+          0.66,
+          0.52
+        ],
+        [
+          0.96,
+          0.573
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "fontSize": 9,
+        "align": "left",
+        "rotationDeg": 0,
+        "lines": 3,
+        "approximate": true
+      },
+      "tone": "neutral",
+      "sequence": 3,
+      "created_at": "2026-01-15T09:07:00.000Z"
+    },
+    {
+      "id": "31n6mil",
+      "type": "strike",
+      "page": 1,
+      "question": 1,
+      "x": 0.16,
+      "y": 0.53,
+      "width": 0.2,
+      "source": "reviewer",
+      "annotation_id": "a-af32264833c9",
+      "position": {
+        "x": 0.16,
+        "y": 0.53,
+        "width": 0.2,
+        "height": 0
+      },
+      "position_px": {
+        "x": 95.2,
+        "y": 446.2,
+        "width": 119.1,
+        "height": 0
+      },
+      "bb": [
+        [
+          0.16,
+          0.529
+        ],
+        [
+          0.36,
+          0.531
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "line": {
+          "x0": 0.16,
+          "x1": 0.36,
+          "y": 0.53
+        }
+      },
+      "sequence": 6,
+      "created_at": "2026-01-15T09:10:00.000Z"
+    },
+    {
+      "id": "783dl0l",
+      "type": "tick",
+      "page": 1,
+      "question": 1,
+      "x": 0.1,
+      "y": 0.58,
+      "source": "reviewer",
+      "annotation_id": "a-de80a7825b10",
+      "position": {
+        "x": 0.1,
+        "y": 0.58
+      },
+      "position_px": {
+        "x": 59.5,
+        "y": 488.3
+      },
+      "bb": [
+        [
+          0.0625,
+          0.5626
+        ],
+        [
+          0.1375,
+          0.5974
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.1,
+          0.58
+        ],
+        "scale": 1
+      },
+      "sequence": 8,
+      "created_at": "2026-01-15T09:12:00.000Z"
+    },
+    {
+      "id": "sc2t4ob",
+      "type": "cross",
+      "page": 1,
+      "question": 1,
+      "x": 0.1,
+      "y": 0.64,
+      "source": "reviewer",
+      "annotation_id": "a-ba1d29307ea5",
+      "position": {
+        "x": 0.1,
+        "y": 0.64
+      },
+      "position_px": {
+        "x": 59.5,
+        "y": 538.8
+      },
+      "bb": [
+        [
+          0.0645,
+          0.6202
+        ],
+        [
+          0.1355,
+          0.6598
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.1,
+          0.64
+        ],
+        "scale": 1
+      },
+      "sequence": 9,
+      "created_at": "2026-01-15T09:13:00.000Z"
+    },
+    {
+      "id": "ydivxnd",
+      "type": "text",
+      "page": 1,
+      "question": 1,
+      "x": 0.66,
+      "y": 0.64,
+      "width": 0.3,
+      "text": "Good link between inflation targeting and RBI autonomy.",
+      "font_size": 9,
+      "align": "left",
+      "rotation": 0,
+      "polarity": "positive",
+      "source": "reviewer",
+      "annotation_id": "a-93f8bf623c3e",
+      "position": {
+        "x": 0.66,
+        "y": 0.64
+      },
+      "position_px": {
+        "x": 392.9,
+        "y": 538.8
+      },
+      "bb": [
+        [
+          0.66,
+          0.64
+        ],
+        [
+          0.96,
+          0.693
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "fontSize": 9,
+        "align": "left",
+        "rotationDeg": 0,
+        "lines": 3,
+        "approximate": true
+      },
+      "tone": "positive",
+      "sequence": 4,
+      "created_at": "2026-01-15T09:08:00.000Z"
+    },
+    {
+      "id": "km7pd46",
+      "type": "bracket_open",
+      "page": 1,
+      "question": 1,
+      "x": 0.13,
+      "y": 0.66,
+      "width": 0.02,
+      "height": 0.12,
+      "source": "reviewer",
+      "annotation_id": "a-df8a2d248afa",
+      "position": {
+        "x": 0.13,
+        "y": 0.66,
+        "width": 0.02,
+        "height": 0.12
+      },
+      "position_px": {
+        "x": 77.4,
+        "y": 555.6,
+        "width": 11.9,
+        "height": 101
+      },
+      "bb": [
+        [
+          0.13,
+          0.66
+        ],
+        [
+          0.15,
+          0.78
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "spriteRotationDeg": 0,
+        "stretchedToBox": true
+      },
+      "sequence": 10,
+      "created_at": "2026-01-15T09:14:00.000Z"
+    },
+    {
+      "id": "1n8tesk",
+      "type": "bracket_close",
+      "page": 1,
+      "question": 1,
+      "x": 0.6,
+      "y": 0.66,
+      "width": 0.02,
+      "height": 0.12,
+      "source": "reviewer",
+      "annotation_id": "a-e56ade21f311",
+      "position": {
+        "x": 0.6,
+        "y": 0.66,
+        "width": 0.02,
+        "height": 0.12
+      },
+      "position_px": {
+        "x": 357.2,
+        "y": 555.6,
+        "width": 11.9,
+        "height": 101
+      },
+      "bb": [
+        [
+          0.6,
+          0.66
+        ],
+        [
+          0.62,
+          0.78
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "spriteRotationDeg": 0,
+        "stretchedToBox": true
+      },
+      "sequence": 11,
+      "created_at": "2026-01-15T09:15:00.000Z"
+    },
+    {
+      "id": "q4t0yji",
+      "type": "arrow",
+      "page": 1,
+      "question": 1,
+      "x": 0.4,
+      "y": 0.84,
+      "scale": 1.2,
+      "rotation": 90,
+      "flip": false,
+      "source": "reviewer",
+      "annotation_id": "a-0900cfb0e726",
+      "position": {
+        "x": 0.4,
+        "y": 0.84
+      },
+      "position_px": {
+        "x": 238.1,
+        "y": 707.2
+      },
+      "bb": [
+        [
+          0.3832,
+          0.7976
+        ],
+        [
+          0.4168,
+          0.8824
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.4,
+          0.84
+        ],
+        "scale": 1.2,
+        "rotationDeg": 90,
+        "flip": false,
+        "pointsToward": "head",
+        "endpoints": {
+          "tail": [
+            0.4,
+            0.8824
+          ],
+          "head": [
+            0.4,
+            0.7976
+          ]
+        }
+      },
+      "sequence": 12,
+      "created_at": "2026-01-15T09:16:00.000Z"
+    },
+    {
+      "id": "lycmt9m",
+      "type": "pen",
+      "page": 1,
+      "question": 1,
+      "x": 0.18,
+      "y": 0.88,
+      "width": 0.25,
+      "height": 0.04,
+      "points": [
+        [
+          0,
+          0.8
+        ],
+        [
+          0.3,
+          0.1
+        ],
+        [
+          0.6,
+          0.9
+        ],
+        [
+          1,
+          0.2
+        ]
+      ],
+      "source": "reviewer",
+      "annotation_id": "a-5d1dc71170c8",
+      "position": {
+        "x": 0.18,
+        "y": 0.88,
+        "width": 0.25,
+        "height": 0.04
+      },
+      "position_px": {
+        "x": 107.2,
+        "y": 740.9,
+        "width": 148.8,
+        "height": 33.7
+      },
+      "bb": [
+        [
+          0.18,
+          0.884
+        ],
+        [
+          0.43,
+          0.916
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "path": [
+          [
+            0.18,
+            0.912
+          ],
+          [
+            0.255,
+            0.884
+          ],
+          [
+            0.33,
+            0.916
+          ],
+          [
+            0.43,
+            0.888
+          ]
+        ],
+        "stroke": {
+          "width": 0.0045,
+          "unit": "page_width_fraction"
+        }
+      },
+      "sequence": 13,
+      "created_at": "2026-01-15T09:17:00.000Z"
+    },
+    {
+      "id": "3p6qr65",
+      "type": "stamp",
+      "page": 1,
+      "question": 1,
+      "x": 0.8,
+      "y": 0.88,
+      "stamp": "Good",
+      "source": "reviewer",
+      "annotation_id": "a-d58585790758",
+      "position": {
+        "x": 0.8,
+        "y": 0.88
+      },
+      "position_px": {
+        "x": 476.2,
+        "y": 740.9
+      },
+      "bb": [
+        [
+          0.7625,
+          0.86
+        ],
+        [
+          0.8375,
+          0.9
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.8,
+          0.88
+        ],
+        "scale": 1
+      },
+      "sequence": 14,
+      "created_at": "2026-01-15T09:18:00.000Z"
+    },
+    {
+      "id": "37d6gpi",
+      "type": "score",
+      "page": 2,
+      "question": 2,
+      "x": 0.9,
+      "y": 0.2,
+      "score": "4",
+      "source": "reviewer",
+      "annotation_id": "a-ec3a14b06047",
+      "position": {
+        "x": 0.9,
+        "y": 0.2
+      },
+      "position_px": {
+        "x": 535.8,
+        "y": 168.4
+      },
+      "bb": [
+        [
+          0.868,
+          0.183
+        ],
+        [
+          0.932,
+          0.217
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.9,
+          0.2
+        ],
+        "scale": 1,
+        "approximate": true
+      },
+      "sequence": 19,
+      "created_at": "2026-01-15T09:23:00.000Z"
+    },
+    {
+      "id": "an9jly0",
+      "type": "box",
+      "page": 2,
+      "question": 2,
+      "x": 0.14,
+      "y": 0.25,
+      "width": 0.7,
+      "height": 0.1,
+      "color": "green",
+      "polarity": "positive",
+      "number": 2,
+      "feedback": "Correct: MSF is the RBI's last-resort window for banks.",
+      "source": "reviewer",
+      "annotation_id": "a-7405aa97204c",
+      "position": {
+        "x": 0.14,
+        "y": 0.25,
+        "width": 0.7,
+        "height": 0.1
+      },
+      "position_px": {
+        "x": 83.3,
+        "y": 210.5,
+        "width": 416.7,
+        "height": 84.2
+      },
+      "bb": [
+        [
+          0.14,
+          0.25
+        ],
+        [
+          0.84,
+          0.35
+        ]
+      ],
+      "bb_source": "computed",
+      "tone": "positive",
+      "sequence": 17,
+      "created_at": "2026-01-15T09:21:00.000Z"
+    },
+    {
+      "id": "aj7m7tf",
+      "type": "tick",
+      "page": 2,
+      "question": 2,
+      "x": 0.1,
+      "y": 0.3,
+      "source": "reviewer",
+      "annotation_id": "a-7645046416fb",
+      "position": {
+        "x": 0.1,
+        "y": 0.3
+      },
+      "position_px": {
+        "x": 59.5,
+        "y": 252.6
+      },
+      "bb": [
+        [
+          0.0625,
+          0.2826
+        ],
+        [
+          0.1375,
+          0.3174
+        ]
+      ],
+      "bb_source": "computed",
+      "shape": {
+        "centre": [
+          0.1,
+          0.3
+        ],
+        "scale": 1
+      },
+      "sequence": 18,
+      "created_at": "2026-01-15T09:22:00.000Z"
+    }
+  ],
+  "student": {
+    "name": "Example Student (illustrative)"
+  },
+  "test": {
+    "code": "EXAMPLE-TEST",
+    "subject": "Economy",
+    "total_marks": 20,
+    "question_count": 2
+  },
+  "cohort_details": {
+    "test_code": "EXAMPLE-TEST"
+  },
+  "result": {
+    "marks_obtained": 7,
+    "total_marks": 20,
+    "percent": 35,
+    "remark": {
+      "text": "Keep Practicing!",
+      "tone": "encouraging"
+    }
+  },
+  "parameters_config": {
+    "names": [
+      "Introduction",
+      "Content",
+      "Conclusion",
+      "Language",
+      "Presentation"
+    ],
+    "max_marks": 5
+  },
+  "overall": {
+    "status": "submitted",
+    "summary": "Good structure and relevant points; the analysis stays shallow in places, so link each point to its effect."
+  },
+  "feedback_index": [
+    {
+      "id": "4lkcngk",
+      "order": 1,
+      "number": 1,
+      "label": "1",
+      "question": 1,
+      "page": 1,
+      "color": "red",
+      "polarity": "negative"
+    },
+    {
+      "id": "v61igrq",
+      "order": 2,
+      "label": "U",
+      "question": 1,
+      "page": 1,
+      "color": "red",
+      "polarity": "negative"
+    },
+    {
+      "id": "an9jly0",
+      "order": 3,
+      "number": 2,
+      "label": "2",
+      "question": 2,
+      "page": 2,
+      "color": "green",
+      "polarity": "positive"
+    }
+  ],
+  "handwritten_index": [
+    {
+      "id": "b1lrg4d",
+      "order": 1,
+      "type": "score",
+      "page": 1
+    },
+    {
+      "id": "sw0os7p",
+      "order": 2,
+      "type": "score",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "76fm7zt",
+      "order": 3,
+      "type": "text",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "g0ba09e",
+      "order": 4,
+      "type": "circle",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "gpv3opg",
+      "order": 5,
+      "type": "text",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "31n6mil",
+      "order": 6,
+      "type": "strike",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "783dl0l",
+      "order": 7,
+      "type": "tick",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "sc2t4ob",
+      "order": 8,
+      "type": "cross",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "ydivxnd",
+      "order": 9,
+      "type": "text",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "km7pd46",
+      "order": 10,
+      "type": "bracket_open",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "1n8tesk",
+      "order": 11,
+      "type": "bracket_close",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "q4t0yji",
+      "order": 12,
+      "type": "arrow",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "lycmt9m",
+      "order": 13,
+      "type": "pen",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "3p6qr65",
+      "order": 14,
+      "type": "stamp",
+      "question": 1,
+      "page": 1
+    },
+    {
+      "id": "37d6gpi",
+      "order": 15,
+      "type": "score",
+      "question": 2,
+      "page": 2
+    },
+    {
+      "id": "aj7m7tf",
+      "order": 16,
+      "type": "tick",
+      "question": 2,
+      "page": 2
+    }
+  ],
+  "evaluation": {
+    "id": "RP-EXAMPLE-0001",
+    "timestamp": "2026-01-15T10:00:00.000Z",
+    "started_at": "2026-01-15T09:00:00.000Z",
+    "platform": "redpen-web",
+    "evaluator": "Example Reviewer (illustrative)",
+    "source": "redpen_reviewer",
+    "file": "example-answer-copy.pdf",
+    "file_base": "EXAMPLE-TEST_Example-Student-(illustrative)"
+  },
+  "warnings": []
+}

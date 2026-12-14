@@ -3,8 +3,8 @@
 // Nothing is dropped silently: whatever is changed or left out is listed in `warnings`.
 import { IMPORT_LIMITS as L, PARAM_MAX } from "./config.js";
 
-const TYPES = ["box", "tick", "cross", "underline", "strike", "score", "stamp", "text", "circle", "pen"];
-const RECT = ["box", "circle", "pen"];              // have a width and a height
+const TYPES = ["box", "tick", "cross", "underline", "strike", "score", "stamp", "text", "circle", "pen", "bracket_open", "bracket_close", "arrow"];
+const RECT = ["box", "circle", "pen", "bracket_open", "bracket_close"];              // have a width and a height
 const LINE = ["underline", "strike", "text"];       // have a width
 const isNum = (v) => typeof v === "number" && isFinite(v);
 const isStr = (v) => typeof v === "string";
@@ -13,6 +13,38 @@ const half = (v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // Control characters other than new line and tab are removed. Everything else (Hindi, symbols, quotes, emoji) is kept as written.
 const text = (s) => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+
+const sid = (v, n) => (isStr(v) ? text(v).slice(0, n || 120) : null);
+function cleanDf(d) {
+  // same key order as the app writes it, so a file saved twice is identical; keys without a value are not written
+  const o = {};
+  if (sid(d.manifest_file_id)) o.manifest_file_id = sid(d.manifest_file_id);
+  if (sid(d.kind, 30)) o.kind = sid(d.kind, 30);
+  if (isNum(d.index)) o.index = d.index;
+  if (Array.isArray(d.indexes)) o.indexes = d.indexes.filter(isNum).slice(0, 5000);
+  if (sid(d.annotation_id)) o.annotation_id = sid(d.annotation_id);
+  return o;
+}
+function cleanOrig(a) {
+  const o = { type: sid(a.type, 20), page: Number.isInteger(a.page) ? a.page : 1, x: isNum(a.x) ? a.x : 0, y: isNum(a.y) ? a.y : 0 };
+  ["width", "height"].forEach((k) => { if (isNum(a[k])) o[k] = a[k]; });
+  ["color", "stamp"].forEach((k) => { if (isStr(a[k])) o[k] = sid(a[k], 60); });
+  ["text", "value"].forEach((k) => { if (isStr(a[k])) o[k] = text(a[k]).slice(0, L.text); });
+  if (Number.isInteger(a.question)) o.question = a.question;
+  return o;
+}
+function cleanRemoved(r) {
+  const o = {};
+  if (sid(r.annotation_id)) o.annotation_id = sid(r.annotation_id);
+  if (isObj(r.derived_from)) o.derived_from = cleanDf(r.derived_from);
+  if (sid(r.type, 20)) o.type = sid(r.type, 20);
+  if (Number.isInteger(r.page)) o.page = r.page;
+  if (Number.isInteger(r.question)) o.question = r.question;
+  if (isStr(r.removed_at) && !isNaN(Date.parse(r.removed_at))) o.removed_at = r.removed_at.slice(0, 40);
+  if (sid(r.reason, 40)) o.reason = sid(r.reason, 40);
+  if (isObj(r.ai_original) && isStr(r.ai_original.type)) o.ai_original = cleanOrig(r.ai_original);
+  return o;
+}
 
 class Report {
   constructor() { this.errors = []; this.warnings = []; this.counts = {}; }
@@ -165,11 +197,15 @@ export function validateJson(raw) {
       }
       if (o.type === "text") {
         if (o.text != null && !isStr(o.text)) { R.err(lab + " (text, page " + o.page + ") is not text."); return; }
+        if (isStr(o.text) && o.text.length > L.text) R.note("cut", (n) => n + " long text" + (n > 1 ? "s were" : " was") + " cut to " + L.text + " characters.");
         c.text = text(o.text || "").slice(0, L.text);
         c.font_size = isNum(o.font_size) ? clamp(o.font_size, 4, 96) : 12;
         c.align = ["left", "center", "right"].indexOf(o.align) >= 0 ? o.align : "left";
         c.rotation = isNum(o.rotation) ? clamp(o.rotation, -360, 360) : 0;
+        c.polarity = ["negative", "neutral", "positive"].indexOf(o.polarity) >= 0 ? o.polarity : null;
       }
+      if ((o.type === "bracket_open" || o.type === "bracket_close") && isNum(o.sprite_rotation)) c.sprite_rotation = ((Math.round(o.sprite_rotation / 90) * 90) % 360 + 360) % 360;
+      if (o.type === "arrow") { c.rotation = isNum(o.rotation) ? ((Math.round(o.rotation) % 360) + 360) % 360 : 0; c.flip = o.flip === true; }
       if (o.type === "pen") {
         if (!Array.isArray(o.points)) { R.err(lab + " (pen, page " + o.page + ") has no points."); return; }
         if (o.points.length > L.penPoints) { R.err(lab + " (pen, page " + o.page + ") has " + o.points.length + " points. The limit is " + L.penPoints + "."); return; }
@@ -177,15 +213,23 @@ export function validateJson(raw) {
         for (const p of o.points) { if (!Array.isArray(p) || p.length < 2 || !isNum(p[0]) || !isNum(p[1])) { R.err(lab + " (pen, page " + o.page + ") has an invalid point."); return; } pts.push([clamp(p[0], 0, 1), clamp(p[1], 0, 1)]); }
         c.points = pts;
       }
-      if (o.type === "score") c.score = o.score == null ? "" : text(o.score).slice(0, 20);
+      if (o.type === "score") { if (o.score != null && String(o.score).length > 20) R.note("cutscore", (n) => n + " score" + (n > 1 ? "s were" : " was") + " cut to 20 characters."); c.score = o.score == null ? "" : text(o.score).slice(0, 20); }
       if (o.type === "stamp") c.stamp = text(o.stamp || "Good").slice(0, 60);
       if (isNum(o.scale)) c.scale = clamp(o.scale, 0.2, 5);
       if (isStr(o.parameter)) c.parameter = text(o.parameter).slice(0, 60);
       if (isObj(o.ds_ref)) c.ds_ref = o.ds_ref;
+      // identity and provenance (1.4). Old files have none of these; that is fine.
+      if (isStr(o.annotation_id) && /^[A-Za-z0-9._:+-]{1,120}$/.test(o.annotation_id)) c.annotation_id = o.annotation_id;
+      if (["ai", "ai_edited", "reviewer"].indexOf(o.source) >= 0) c.source = o.source;
+      if (isObj(o.derived_from)) c.derived_from = cleanDf(o.derived_from);
+      if (Number.isInteger(o.sequence) && o.sequence >= 1 && o.sequence <= 10000000) c.sequence = o.sequence;
+      if (isStr(o.created_at) && !isNaN(Date.parse(o.created_at))) c.created_at = o.created_at.slice(0, 40);
+      if (isObj(o.ai_original) && isStr(o.ai_original.type)) c.ai_original = cleanOrig(o.ai_original);
       // The same mark twice (same type, place, size and words) is kept once.
-      const key = [c.type, c.page, c.question, c.scope || "", c.x.toFixed(3), c.y.toFixed(3), (c.width || 0).toFixed(3), (c.height || 0).toFixed(3), c.feedback || c.text || c.score || c.stamp || "", c.points ? c.points.length : ""].join("|");
+      const key = [c.type, c.page, c.question, c.scope || "", c.x.toFixed(3), c.y.toFixed(3), (c.width || 0).toFixed(3), (c.height || 0).toFixed(3), c.feedback || c.text || c.score || c.stamp || "", c.points ? c.points.length : "", c.rotation == null ? "" : c.rotation, c.flip ? "f" : "", c.sprite_rotation || "", c.scale || ""].join("|");
       if (seen.has(key)) { R.note("dup", (n) => n + " duplicate mark" + (n > 1 ? "s were" : " was") + " found and kept once."); return; }
       seen.add(key);
+      if (c.annotation_id) { if (ids.has("A" + c.annotation_id)) { R.note("dupaid", (n) => n + " mark" + (n > 1 ? "s share" : " shares") + " an annotation id with another mark. Each was given its own."); delete c.annotation_id; } else ids.add("A" + c.annotation_id); }
       if (isStr(o.id)) { if (ids.has(o.id)) R.note("dupid", (n) => n + " mark" + (n > 1 ? "s share" : " shares") + " an id with another mark. Each was given its own."); ids.add(o.id); }
       clean.annotations.push(c);
     });
@@ -198,6 +242,7 @@ export function validateJson(raw) {
   if (isStr(raw.evaluation_id)) clean.evaluation_id = text(raw.evaluation_id).slice(0, 60);
   if (isStr(raw.started_at) && !isNaN(Date.parse(raw.started_at))) clean.started_at = raw.started_at.slice(0, 40);
   if (isObj(raw.ds_source)) clean.ds_source = raw.ds_source;
+  if (Array.isArray(raw.removed_ai)) clean.removed_ai = raw.removed_ai.slice(0, L.annotations).filter(isObj).map(cleanRemoved).filter((r) => r.annotation_id || r.type);
   return done(R, clean);
 }
 

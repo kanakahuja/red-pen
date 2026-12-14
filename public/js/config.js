@@ -87,6 +87,9 @@ export const SPR = {
   "Good":       sp("good.png", 130, 98, 7.5),
   "Incomplete": sp("incomplete.png", 252, 110, 14.5),
   "Irrelevant": sp("irrelevant.png", 220, 106, 12.7),
+  "arrow":      sp("arrow.svg", 68, 19, 10),
+  "bracket_open":  sp("bracket-open.svg", 22, 115, 0),
+  "bracket_close": sp("bracket-close.svg", 22, 115, 0),
 };
 export const SPRIMG = {};
 if (typeof Image !== "undefined") {
@@ -104,6 +107,17 @@ export const TOOLS = [
   { id: "stamp",     ic: "✎", label: "Stamp",     hint: "Pick a stamp, then click. One per question." },
   { id: "text",      ic: "<span class='aa'>Aa</span>", label: "Write", hint: "Click and type. Enter adds a line." },
   { id: "circle",    ic: "◯", label: "Circle",    hint: "Drag around a word." },
+  { id: "arrow",        ic: `<img src="${SPR.arrow.src}" alt="">`, label: "Arrow", hint: "Click to place an arrow. Select it to turn or flip it." },
+  { id: "bracket_open",  ic: `<img src="${SPR.bracket_open.src}" alt="">`,  label: "Opening bracket", hint: "Click to place, or drag to size it." },
+  { id: "bracket_close", ic: `<img src="${SPR.bracket_close.src}" alt="">`, label: "Closing bracket", hint: "Click to place, or drag to size it." },
   { id: "pen",       ic: "✒", label: "Pen",       hint: "Draw freely." },
   { id: "eraser",    ic: "🗑", label: "Delete",    hint: "Click a mark to delete it." },
 ];
+
+// Tools a team does not use. A hidden tool is left out of the tool rail only. Marks already made with it
+// (for example a strike that came from a DS draft) still open, show and export as before.
+// Size (in the same units as the Size box) a new text mark starts with. Marks that are already saved keep their own size.
+export const TEXT_FS_DEFAULT = 9;
+
+export const HIDDEN_TOOLS = { upsc: ["pen", "strike"], foundation: ["arrow", "bracket_open", "bracket_close"] };
+export const toolsFor = (team) => TOOLS.filter((t) => (HIDDEN_TOOLS[team] || []).indexOf(t.id) < 0);

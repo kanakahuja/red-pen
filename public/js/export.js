@@ -1,10 +1,13 @@
 // JSON export/import, annotated PDF and HTML export.
 import { PDFDocument } from "../vendor/pdf-lib.esm.min.js";
 import { COLORS, RED, PENC, SPR, SPRIMG, TEAMS, PARAM_MAX, EDGE } from "./config.js";
+import { annGeom } from "./geometry.js";
+import { wrapPara } from "./textwrap.js";
+import { iterationInfo } from "./iteration.js";
 import { buildResult } from "./result.js";
 import { frontPages, feedbackPages } from "./pdfpages.js";
 import { buildHtml } from "./resulthtml.js";
-import { uid, r4, isRect, fsOf, fsCq, mkQ, mkParams, numbered, totals, core, isEdited, rotOf, toShown, edgeSummary, countMarks, coverTotal, fileBase, testLabel } from "./model.js";
+import { uid, newAid, origObject, origString, r4, isRect, fsOf, fsCq, mkQ, mkParams, numbered, totals, core, isEdited, rotOf, toShown, edgeSummary, countMarks, coverTotal, fileBase, testLabel } from "./model.js";
 
 export const SCHEMA = "redpen/v1";
 
@@ -21,27 +24,33 @@ export function downloadFile(name, data, type) {
 
 export function buildExport({ S, pages, fileName, qpName, fileMeta }) {
   const nums = numbered(S), t = totals(S), es = edgeSummary(S), upsc = S.cohort === "upsc";
-  const seq = new Map(S.anns.filter((a) => !a._draft).map((a, i) => [a.id, i + 1]));
   const r1 = (v) => Math.round(v * 10) / 10;
   const annotations = S.anns.filter((a) => !a._draft)
     .slice().sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x)
     .map((a) => {
-      const o = { id: a.id, type: a.type, page: a.page + 1, question: a.total ? null : a.q, x: r4(a.x), y: r4(a.y) };
-      if (a.total) o.scope = "test_total";
+      // A mark on the cover total belongs to no question: it has scope "test_total" and no question key.
+      const o = { id: a.id, type: a.type, page: a.page + 1, ...(a.total ? { scope: "test_total" } : { question: a.q }), x: r4(a.x), y: r4(a.y) };
       if (isRect(a) || a.type === "underline" || a.type === "strike" || a.type === "text") {
         o.width = r4(a.w); if (isRect(a)) o.height = r4(a.h);
       }
-      if (a.type === "text") { o.text = a.value; o.font_size = fsOf(a); o.align = a.al || "left"; o.rotation = a.rot || 0; }
+      if (a.type === "text") { o.text = a.value; o.font_size = fsOf(a); o.align = a.al || "left"; o.rotation = a.rot || 0; if (a.pol) o.polarity = a.pol; }
       if (a.type === "pen") o.points = a.pts;
-      if (a.color) { o.color = ["underline", "text", "circle", "pen"].indexOf(a.type) >= 0 ? "red" : a.color; if (a.type === "box" || a.type === "underline") o.polarity = (COLORS[a.type === "underline" ? "red" : a.color] || COLORS.red).pol; }
+      // Only a highlight box has a colour the SME chooses. The ink of the other tools is fixed, so no colour is written for them.
+      if (a.type === "box") { o.color = a.color; o.polarity = (COLORS[a.color] || COLORS.red).pol; }
+      if (a.type === "underline") o.polarity = COLORS.red.pol;
       if (a.type === "box") o.number = nums[a.id];
       if (a.type === "box" || a.type === "underline") o.feedback = a.text;
       if (a.type === "score") o.score = a.value;
       if (a.type === "stamp") o.stamp = a.stamp;
       if (a.sc && a.sc !== 1) o.scale = a.sc;
+      if (a.o) o.sprite_rotation = a.o;
+      if (a.type === "arrow") { o.rotation = a.rot || 0; o.flip = !!a.flip; }
       if (a.param) o.parameter = a.param;
       if (a.ds) o.ds_ref = a.ds;
       o.source = a.src === "ai" ? (isEdited(a) ? "ai_edited" : "ai") : "reviewer";
+      o.annotation_id = a.aid;
+      if (a.src === "ai" && a.df) o.derived_from = a.df;
+      if (a.src === "ai") { const ao = origObject(a); if (ao) o.ai_original = ao; }
       // Where the mark is. Fractions of the page as opened (origin top-left), the same in the page's own units,
       // and, when the SME turned the page, where it appears on the turned page.
       const rect = isRect(a) || a.type === "underline" || a.type === "strike";
@@ -60,38 +69,54 @@ export function buildExport({ S, pages, fileName, qpName, fileMeta }) {
           ? { x: r4(Math.min(p0[0], p1[0])), y: r4(Math.min(p0[1], p1[1])), width: r4(Math.abs(p1[0] - p0[0])), height: r4(Math.abs(p1[1] - p0[1])) }
           : { x: r4(p0[0]), y: r4(p0[1]) };
       }
-      o.sequence = seq.get(a.id);
+      // DS-style bounding box and the shape details. An AI mark nobody changed keeps the exact box DS gave it.
+      const gp = pages[a.page], ge = annGeom(a, gp ? gp.w : 595, gp ? gp.h : 842);
+      const keepAi = a.src === "ai" && !isEdited(a) && a.ds && Array.isArray(a.ds.bb);
+      o.bb = keepAi ? a.ds.bb : ge.bb; o.bb_source = keepAi ? "ai" : "computed";
+      if (ge.shape) o.shape = ge.shape;
+      if (ge.tone) o.tone = ge.tone;
+      o.sequence = a.seq;
       if (a.t) o.created_at = new Date(a.t).toISOString();
       return o;
     });
   const now = new Date();
   const m = S.meta;
-  const meta = { copyId: m.copyId, test: m.test, student_name: m.student || "", reviewer: m.reviewer, subject: m.subject };
+  const meta = { ...(m.copyId ? { copyId: m.copyId } : {}), test: m.test, student_name: m.student || "", reviewer: m.reviewer, ...(m.subject ? { subject: m.subject } : {}) };
   if (S.cohort === "upsc") meta.test_code = m.test;
   meta.file_base = fileBase(S, "");
   if (S.cohort === "foundation") { meta.board = m.board; meta.class = m.klass; }
   if (m.paperLink) meta.question_paper_link = m.paperLink;
-  if (m.contact) meta.contact = m.contact;
+  if (m.contact) meta.contact = m.contact;          // no input exists for these two; written only if an older saved file carried them
   if (m.testDate) meta.test_date = m.testDate;
   const started = S.startedAt ? new Date(S.startedAt) : null;
   const R = buildResult({ S, pages, fileName, qpName, now });
-  return {
+  const IT = iterationInfo(S, annotations, now.toISOString());
+  const hasAi = !!(S.ds || S.aiLoaded);
+  // For a DS draft the overall feedback starts as the AI's text. Say whether the SME changed it, so the AI's words are never taken for the SME's.
+  const aiSum = (() => { const f = S.ds && S.ds.callback && (S.ds.callback.overallFeedback || []).find((x) => x.key === "summary"); return f && Array.isArray(f.feedback) ? f.feedback.filter(Boolean).join(" ").trim() : ""; })();
+  const sumSource = aiSum ? (String(S.overall || "").trim() === aiSum ? "ai" : (String(S.overall || "").trim() ? "ai_edited" : "removed")) : null;
+  const ovr = (() => { const { strengths, improvements, ...rest } = R.overall || {}; const d = {}; if ((strengths || []).length) d.strengths = strengths; if ((improvements || []).length) d.improvements = improvements; return R.overall ? { ...rest, ...(sumSource ? { summary_source: sumSource } : {}), ...(Object.keys(d).length ? { ds_draft: d } : {}) } : undefined; })();
+  const out = {
     schema: SCHEMA,
-    schema_version: "1.3",
+    schema_version: "1.5",
     evaluation_id: S.evalId || "",
     file: fileName,
-    started_at: S.startedAt || "",
+    ...(S.startedAt ? { started_at: S.startedAt } : {}),
     exported_at: now.toISOString(),
-    minutes_spent: started ? Math.max(1, Math.round((now - started) / 60000)) : null,
+    ...(started ? { minutes_spent: Math.max(1, Math.round((now - started) / 60000)) } : {}),
     cohort: S.cohort,
     meta,
-    copy: { file: fileName, page_count: pages.length, kind: (fileMeta && fileMeta.kind) || null, size_bytes: (fileMeta && fileMeta.size) || null, sha256: (fileMeta && fileMeta.sha256) || null },
-    question_paper: { name: qpName || "", link: m.paperLink || "" },
+    copy: { file: fileName, page_count: pages.length, ...(fileMeta && fileMeta.kind ? { kind: fileMeta.kind } : {}), ...(fileMeta && fileMeta.size ? { size_bytes: fileMeta.size } : {}), ...(fileMeta && fileMeta.sha256 ? { sha256: fileMeta.sha256 } : {}) },
+    ...(qpName || m.paperLink ? { question_paper: { ...(qpName ? { name: qpName } : {}), ...(m.paperLink ? { link: m.paperLink } : {}) } } : {}),
     position_units: "position = fractions (0 to 1) of the page as opened, origin top-left; position_px = the same in that page's own units (PDF points, or image pixels); position_as_shown = after the page was turned (see page_rotation)",
     test_total_marks: S.testTotal,
-    pages: pages.map((p, i) => { const g = S.ds && S.ds.manifest && (S.ds.manifest.pageGeometry || []).find((x) => x.page === i + 1); return { width: Math.round(p.w), height: Math.round(p.h), rotation: rotOf(S, i), ...(g ? { source_rotation: g.rotation || 0 } : {}) }; }),
+    pages: pages.map((p, i) => { const g = S.ds && S.ds.manifest && (S.ds.manifest.pageGeometry || []).find((x) => x.page === i + 1); return { width: +p.w.toFixed(2), height: +p.h.toFixed(2), rotation: rotOf(S, i), unit: p.kind === "img" ? "px" : "pt", frame: "as_opened", ...(g ? { source_rotation: g.rotation || 0 } : {}) }; }),
     questions: S.questions.map((q) => {
-      const o = { id: q.id, max_marks: q.max, question_type: upsc ? "Subjective" : (q.type || ""), marks_obtained: q.attempted ? q.marks : 0, attempted: q.attempted, objective: upsc ? false : q.objective };
+      const mq = S.ds && S.ds.manifest && (S.ds.manifest.questions || []).find((m) => m.questionNumber === q.id);
+      // UPSC has no question type and no objective flag to choose, so they are not written for it. Foundation writes what the SME chose.
+      const o = { id: q.id, max_marks: q.max, ...(!upsc && q.type ? { question_type: q.type } : {}), marks_obtained: q.attempted ? q.marks : 0, attempted: q.attempted, ...(!upsc ? { objective: !!q.objective } : {}) };
+      // Only when a DS draft was opened. These come from DS, not from Red Pen.
+      if (mq) { const d = {}; if (mq.qbgQuestionId) d.qbgQuestionId = mq.qbgQuestionId; if (mq.questionRegions) d.question_regions = mq.questionRegions; if (mq.factCheck) d.fact_check = mq.factCheck; if (Object.keys(d).length) o.ds_draft = d; }
       o.annotation_counts = countMarks(S, q.id);
       const mine = S.anns.filter((a) => a.q === q.id && !a._draft);
       o.pages_marked = Array.from(new Set(mine.map((a) => a.page + 1))).sort((a, b) => a - b);
@@ -112,27 +137,29 @@ export function buildExport({ S, pages, fileName, qpName, fileMeta }) {
     },
     needs_ops_review: es.ops,
     cover_total: (() => { const c = coverTotal(S); return c.ann ? { written: true, value: c.ann.value, matches_total: c.state === "ok", page: c.ann.page + 1, position: { x: r4(c.ann.x), y: r4(c.ann.y) } } : { written: false, expected: c.want }; })(),
-    final_check: S.review || null,
+    ...(S.review ? { final_check: S.review } : {}),
     annotation_counts: countMarks(S),
+    iteration: IT.iteration, iterations: IT.iterations,
     annotations,
+    ...(hasAi ? { removed_ai: (S.removedAi || []).slice() } : {}),
     // Canonical, cohort-aware result. The HTML and PDF are built from the same data. Original DS files are kept as they came.
     student: R.student, test: R.test, cohort_details: R.cohort_details,
     result: { marks_obtained: R.cover.marks_obtained, total_marks: R.cover.total_marks, percent: R.cover.percent, remark: R.cover.remark },
-    parameters_config: R.parameters, overall: R.overall,
-    feedback_index: R.feedback.map((f) => ({ id: f.id, order: f.order, number: f.number, label: f.label, question: f.question, page: f.page, color: f.color, polarity: f.polarity, parameter: f.parameter })),
-    handwritten_index: R.handwritten.map((h) => ({ id: h.id, order: h.order, type: h.type, question: h.question, page: h.page })),
-    evaluation: R.evaluation, model_answers: R.model_answers,
-    feedback_interactions: R.feedback_interactions, overall_rating: R.overall_rating,
-    data_gaps: R.data_gaps, warnings: R.warnings,
-    ds_source: S.ds || null,
+    ...(R.parameters ? { parameters_config: R.parameters } : {}), ...(ovr ? { overall: ovr } : {}),
+    feedback_index: R.feedback.map((f) => ({ id: f.id, order: f.order, ...(f.number != null ? { number: f.number } : {}), label: f.label, question: f.question, page: f.page, color: f.color, polarity: f.polarity, ...(f.parameter ? { parameter: f.parameter } : {}) })),
+    handwritten_index: R.handwritten.map((h) => ({ id: h.id, order: h.order, type: h.type, ...(h.question != null ? { question: h.question } : {}), page: h.page })),
+    evaluation: R.evaluation,
+    warnings: R.warnings,
+    ...(S.ds ? { ds_source: S.ds } : {}),
   };
+  return out;
 }
 
-const TYPES = ["box", "tick", "cross", "underline", "strike", "score", "stamp", "text", "circle", "pen"];
+const TYPES = ["box", "tick", "cross", "underline", "strike", "score", "stamp", "text", "circle", "pen", "bracket_open", "bracket_close", "arrow"];
 
 // Loads a JSON file into S. asDraft=true marks everything as an AI draft
 // (so edits are tracked); false resumes a saved review.
-export function applyImport(S, json, asDraft, pageCount) {
+export function applyImport(S, json, asDraft, pageCount, dsSrc) {
   if (!json || !Array.isArray(json.annotations)) return { error: "No annotations in this file." };
   if (Array.isArray(json.questions) && json.questions.length) {
     S.questions = json.questions.map((q, i) => {
@@ -169,23 +196,53 @@ export function applyImport(S, json, asDraft, pageCount) {
   if (json.ds_source) S.ds = json.ds_source;
   if (json.meta) { if (json.meta.contact) S.meta.contact = json.meta.contact; if (json.meta.test_date) S.meta.testDate = json.meta.test_date; }
   if (json.started_at) S.startedAt = json.started_at;
+  // The manifest the AI draft came from. Every AI annotation remembers it (derived_from), so it can always be traced back.
+  const dsx = dsSrc || json.ds_source || S.ds || null, dcb = (dsx && dsx.callback) || {};
+  const aiManifestId = dcb.aiAnnotationManifestFileId || dcb.annotationManifestFileId || null;
+  const usedAids = new Set(), usedSeq = new Set();
+  S.removedAi = !asDraft && Array.isArray(json.removed_ai) ? json.removed_ai.slice() : [];
   S.anns = json.annotations.map((o) => {
     const a = { id: uid(), type: o.type, page: Math.max(0, (o.page || 1) - 1), q: o.scope === "test_total" ? 0 : (o.question || 1), x: o.x || 0, y: o.y || 0, src: asDraft ? "ai" : "reviewer" };
-    if (["box", "underline", "strike", "circle", "pen", "text"].indexOf(o.type) >= 0) { a.w = o.width || 0.3; a.h = o.height || 0; }
+    if (["box", "underline", "strike", "circle", "pen", "text", "bracket_open", "bracket_close"].indexOf(o.type) >= 0) { a.w = o.width || 0.3; a.h = o.height || 0; }
     if (o.color) a.color = COLORS[o.color] || PENC[o.color] ? o.color : "red";
-    if (o.type === "text") { a.value = o.text || ""; a.fs = o.font_size || 12; a.al = o.align || "left"; a.rot = o.rotation || 0; a.color = "red"; }
+    if (o.type === "text") { a.value = o.text || ""; a.fs = o.font_size || 12; a.al = o.align || "left"; a.rot = o.rotation || 0; if (["negative", "neutral", "positive"].indexOf(o.polarity) >= 0) a.pol = o.polarity; a.color = "red"; }
     if (o.type === "pen") a.pts = o.points || [];
     if (o.type === "circle" || o.type === "pen") a.color = "red";
     if (o.type === "box" || o.type === "underline") { a.text = o.feedback || ""; if (!a.color || o.type === "underline") a.color = "red"; }
+    if (o.type === "arrow") { a.rot = o.rotation || 0; a.flip = !!o.flip; }
     if (o.type === "score") a.value = String(o.score == null ? "" : o.score);
+    if ((o.type === "bracket_open" || o.type === "bracket_close") && o.sprite_rotation) a.o = ((Math.round(o.sprite_rotation / 90) * 90) % 360 + 360) % 360;
     if (o.parameter) a.param = o.parameter;
     if (o.ds_ref) a.ds = o.ds_ref;
     if (o.scope === "test_total") a.total = true;
     if (o.type === "stamp") a.stamp = o.stamp || "Good";
     if (o.scale) a.sc = o.scale;
+    // Identity. A DS draft gets a predictable id from its manifest, so loading the same draft twice gives the same ids.
+    const r = o.ds_ref || null;
+    if (asDraft) {
+      if (r && (r.index != null || (Array.isArray(r.indexes) && r.indexes.length))) {
+        const n = Array.isArray(r.indexes) && r.indexes.length ? r.indexes : [r.index];
+        a.df = { ...(aiManifestId ? { manifest_file_id: aiManifestId } : {}), ...(r.kind ? { kind: r.kind } : {}), index: n[0], ...(n.length > 1 ? { indexes: n.slice(0, 5000) } : {}) };
+        a.aid = "ai-" + (aiManifestId || "x") + "-" + (r.kind === "annotationIndex" ? "a" : "o") + "-" + n[0] + (n.length > 1 ? "+" + (n.length - 1) : "");
+      } else if (o.derived_from) a.df = o.derived_from;
+      if (!a.aid && o.annotation_id) a.aid = o.annotation_id;
+    } else {
+      if (o.annotation_id) a.aid = o.annotation_id;
+      if (o.derived_from) a.df = o.derived_from;
+      // A saved review keeps which marks came from the AI, and what the AI version looked like, so "edited" still shows after reopening.
+      if (o.source === "ai" || o.source === "ai_edited") a.src = "ai";
+    }
+    if (!a.aid || usedAids.has(a.aid)) a.aid = newAid();
+    usedAids.add(a.aid);
+    // When the mark was first drawn, and its place in the creation order. Both survive saving and reopening.
+    if (!asDraft && o.created_at && !isNaN(Date.parse(o.created_at))) a.t = Date.parse(o.created_at);
+    if (Number.isInteger(o.sequence) && o.sequence > 0 && !usedSeq.has(o.sequence)) { a.seq = o.sequence; usedSeq.add(o.sequence); }
     if (asDraft) a.orig = core(a);
+    else if (a.src === "ai") a.orig = o.ai_original ? origString(o.ai_original) : (o.source === "ai" ? core(a) : "edited");
     return a;
   }).filter((a) => TYPES.indexOf(a.type) >= 0);
+  // Marks without a stored sequence (older files, DS drafts) are numbered after the others, in file order; then the list is kept in creation order.
+  { let mx = 0; S.anns.forEach((a) => { if (a.seq > mx) mx = a.seq; }); S.anns.forEach((a) => { if (!a.seq) a.seq = ++mx; }); S.anns.sort((a, b) => a.seq - b.seq); S.seqNext = mx + 1; }
   S.aiLoaded = !!asDraft;
   return { pageMismatch: json.pages && pageCount && json.pages.length !== pageCount ? json.pages.length : 0 };
 }
@@ -194,6 +251,7 @@ export function applyImport(S, json, asDraft, pageCount) {
 
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 
+const POLHEX = { negative: COLORS.red.hex, neutral: COLORS.yellow.hex, positive: COLORS.green.hex };
 function drawSpr(ctx, key, a, x, y, u) {
   const sp = SPR[key], im = SPRIMG[key];
   if (!sp || !im || !im.complete) return;
@@ -201,12 +259,7 @@ function drawSpr(ctx, key, a, x, y, u) {
   ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
 }
 
-function wrapLines(ctx, text, maxW) {
-  const words = String(text).split(/\s+/), lines = []; let cur = "";
-  words.forEach((w) => { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
-  if (cur) lines.push(cur);
-  return lines;
-}
+const wrapLines = wrapPara;   // same line breaking as the screen, long words included (see textwrap.js)
 
 // Draws the marks on a page canvas that is already turned (W x H as shown). Marks are stored on the page as opened,
 // so each point goes through toShown(). The marks themselves stay upright. Sizes follow the opened width, as on screen.
@@ -225,6 +278,11 @@ function drawAnns(ctx, W, H, pi, S, nums, skipBoxes, rot) {
       ctx.fillStyle = c; ctx.beginPath(); ctx.arc(bx, by, u * 1.6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = `700 ${u * 1.9}px 'Reddit Sans',sans-serif`; ctx.fillText(String(nums[a.id] || ""), bx, by + u * 0.05);
     } else if (a.type === "tick" || a.type === "cross") { drawSpr(ctx, a.type, a, x, y, u); }
+    else if (a.type === "arrow") {
+      // Turns with the page: its own direction plus the turn of the page. The picture points left; a flip points it right.
+      ctx.save(); ctx.translate(x, y); ctx.rotate(((((a.rot || 0) + rot) % 360) * Math.PI) / 180); if (a.flip) ctx.scale(-1, 1);
+      drawSpr(ctx, "arrow", a, 0, 0, u); ctx.restore();
+    }
     else if (a.type === "score") {
       const k = a.sc || 1;
       ctx.font = `700 ${u * 3.4 * k}px Kalam,cursive`;
@@ -246,8 +304,19 @@ function drawAnns(ctx, W, H, pi, S, nums, skipBoxes, rot) {
       const ox = rot === 90 || rot === 180 ? -maxW : 0, oy = rot === 180 || rot === 270 ? -lines.length * fpx : 0;
       ctx.save(); ctx.translate(x + ox, y + oy); ctx.rotate(((a.rot || 0) * Math.PI) / 180);
       const tx = al === "left" ? 0 : al === "center" ? maxW / 2 : maxW;
+      if (a.pol && POLHEX[a.pol]) { ctx.fillStyle = POLHEX[a.pol]; ctx.beginPath(); ctx.arc(u * 0.8, -u * 1.1, u * 0.7, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = u * 0.15; ctx.stroke(); ctx.fillStyle = RED; }
       lines.forEach((l, k) => ctx.fillText(l, tx, k * fpx));
       ctx.restore(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    } else if (a.type === "bracket_open" || a.type === "bracket_close") {
+      // The picture is stretched to the box as shown, so an opening bracket never turns into a closing one.
+      const q = P(a.x + a.w, a.y + a.h), im = SPRIMG[a.type];
+      if (im && im.complete && im.naturalWidth) {
+        // Turned with the page: it keeps the turn it had when it was put down (a.o), so it lines up with the answer.
+        const so = rot % 180 !== 0, po = ((a.o || 0) % 180) !== 0, sw = Math.abs(q[0] - x), sh = Math.abs(q[1] - y);
+        const iw = so === po ? sw : sh, ih = so === po ? sh : sw;
+        ctx.save(); ctx.translate((x + q[0]) / 2, (y + q[1]) / 2); ctx.rotate((((((a.o || 0) + rot) % 360) + 360) % 360) * Math.PI / 180);
+        ctx.drawImage(im, -iw / 2, -ih / 2, iw, ih); ctx.restore();
+      }
     } else if (a.type === "circle") {
       const q = P(a.x + a.w, a.y + a.h);
       ctx.strokeStyle = RED; ctx.lineWidth = u * 0.4; ctx.beginPath();

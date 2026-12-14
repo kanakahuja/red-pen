@@ -2,6 +2,7 @@
 // overall feedback) in front of the copy, and one consolidated feedback section after it. Every feedback line carries the same
 // number and colour as its highlight on the copy. Pages are canvases, so any script the browser can draw (e.g. Hindi) works.
 import { COLORS } from "./config.js";
+import { wrapPara } from "./textwrap.js";
 
 const PW = 1240, PH = 1754, M = 90; // A4 at ~150 dpi
 const INK = "#1B2124", SUB = "#5C6670", RED = "#BF2734", LINE = "#D9DCE1";
@@ -22,7 +23,7 @@ class Writer {
     const x = this.x; x.font = font; const out = [];
     String(text == null ? "" : text).split("\n").forEach((par) => {
       if (!par.trim()) { out.push(""); return; }
-      let cur = ""; par.split(/\s+/).forEach((w) => { const t = cur ? cur + " " + w : w; if (x.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }); out.push(cur);
+      wrapPara(x, par, maxW).forEach((l) => out.push(l));
     });
     return out;
   }

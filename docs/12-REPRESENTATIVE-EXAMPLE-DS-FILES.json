@@ -1,0 +1,707 @@
+{
+  "manifest": {
+    "schemaVersion": "1.1",
+    "pageCount": 2,
+    "iteration": {
+      "iteration_id": "it-RP-EXAMPLE-0001-1",
+      "iteration_no": 1,
+      "actor": "sme",
+      "evaluation_id": "RP-EXAMPLE-0001",
+      "manifest_file_id": "redpen-20260115T090000-614fb79f",
+      "manifest_fingerprint": "614fb79f10915aa6",
+      "created_at": "2026-01-15T09:00:00.000Z",
+      "saved_at": "2026-01-15T10:00:00.000Z",
+      "found_in": "annotations"
+    },
+    "generator": {
+      "name": "redpen",
+      "schema": "redpen/v1",
+      "schemaVersion": "1.5"
+    },
+    "pageGeometry": [
+      {
+        "page": 1,
+        "width": 595.28,
+        "height": 841.89,
+        "reviewerRotation": 0,
+        "unit": "pt",
+        "frame": "as_opened"
+      },
+      {
+        "page": 2,
+        "width": 595.28,
+        "height": 841.89,
+        "reviewerRotation": 0,
+        "unit": "pt",
+        "frame": "as_opened"
+      }
+    ],
+    "questions": [
+      {
+        "questionNumber": 1,
+        "pages": [
+          1
+        ],
+        "annotationIndex": [
+          {
+            "annotationId": "a-0a9c709d35ce",
+            "index": 1,
+            "page": 1,
+            "bb": [
+              [
+                0.14,
+                0.3
+              ],
+              [
+                0.86,
+                0.38
+              ]
+            ],
+            "type": "negative",
+            "feedbackPoint": "Impossible trinity needs a FIXED exchange rate, not an open one.",
+            "number": 1,
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:05:00.000Z",
+            "sequence": 1
+          }
+        ],
+        "ops": [
+          {
+            "annotationId": "a-6462bbe9c1dd",
+            "index": 1,
+            "page": 1,
+            "bb": [
+              [
+                0.868,
+                0.183
+              ],
+              [
+                0.932,
+                0.217
+              ]
+            ],
+            "type": "circled_score",
+            "score": 3,
+            "maxMarks": 10,
+            "shape": {
+              "centre": [
+                0.9,
+                0.2
+              ],
+              "scale": 1,
+              "approximate": true
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:19:00.000Z",
+            "sequence": 15
+          },
+          {
+            "annotationId": "a-0d31f5e0bc68",
+            "index": 2,
+            "page": 1,
+            "bb": [
+              [
+                0.66,
+                0.4
+              ],
+              [
+                0.96,
+                0.4707
+              ]
+            ],
+            "type": "comment",
+            "tone": "negative",
+            "text": "Wrong: it is a fixed exchange rate that conflicts with free capital flow.",
+            "shape": {
+              "fontSize": 9,
+              "align": "left",
+              "rotationDeg": 0,
+              "lines": 4,
+              "approximate": true
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:06:00.000Z",
+            "sequence": 2
+          },
+          {
+            "annotationId": "a-bcf469b92f4d",
+            "index": 3,
+            "page": 1,
+            "bb": [
+              [
+                0.5,
+                0.44
+              ],
+              [
+                0.62,
+                0.48
+              ]
+            ],
+            "type": "circle",
+            "tone": "negative",
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:11:00.000Z",
+            "sequence": 7
+          },
+          {
+            "annotationId": "a-7bec37908e33",
+            "index": 4,
+            "page": 1,
+            "bb": [
+              [
+                0.16,
+                0.469
+              ],
+              [
+                0.46,
+                0.471
+              ]
+            ],
+            "type": "underline",
+            "tone": "negative",
+            "comment": "Define the term first.",
+            "shape": {
+              "line": {
+                "x0": 0.16,
+                "x1": 0.46,
+                "y": 0.47
+              }
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:09:00.000Z",
+            "sequence": 5
+          },
+          {
+            "annotationId": "a-abcd3b511d41",
+            "index": 5,
+            "page": 1,
+            "bb": [
+              [
+                0.66,
+                0.52
+              ],
+              [
+                0.96,
+                0.573
+              ]
+            ],
+            "type": "comment",
+            "tone": "neutral",
+            "text": "Explain how a rate cut causes outflows and rupee pressure.",
+            "shape": {
+              "fontSize": 9,
+              "align": "left",
+              "rotationDeg": 0,
+              "lines": 3,
+              "approximate": true
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:07:00.000Z",
+            "sequence": 3
+          },
+          {
+            "annotationId": "a-af32264833c9",
+            "index": 6,
+            "page": 1,
+            "bb": [
+              [
+                0.16,
+                0.529
+              ],
+              [
+                0.36,
+                0.531
+              ]
+            ],
+            "type": "strike",
+            "shape": {
+              "line": {
+                "x0": 0.16,
+                "x1": 0.36,
+                "y": 0.53
+              }
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:10:00.000Z",
+            "sequence": 6
+          },
+          {
+            "annotationId": "a-de80a7825b10",
+            "index": 7,
+            "page": 1,
+            "bb": [
+              [
+                0.0625,
+                0.5626
+              ],
+              [
+                0.1375,
+                0.5974
+              ]
+            ],
+            "type": "tick",
+            "shape": {
+              "centre": [
+                0.1,
+                0.58
+              ],
+              "scale": 1
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:12:00.000Z",
+            "sequence": 8
+          },
+          {
+            "annotationId": "a-ba1d29307ea5",
+            "index": 8,
+            "page": 1,
+            "bb": [
+              [
+                0.0645,
+                0.6202
+              ],
+              [
+                0.1355,
+                0.6598
+              ]
+            ],
+            "type": "cross",
+            "shape": {
+              "centre": [
+                0.1,
+                0.64
+              ],
+              "scale": 1
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:13:00.000Z",
+            "sequence": 9
+          },
+          {
+            "annotationId": "a-93f8bf623c3e",
+            "index": 9,
+            "page": 1,
+            "bb": [
+              [
+                0.66,
+                0.64
+              ],
+              [
+                0.96,
+                0.693
+              ]
+            ],
+            "type": "comment",
+            "tone": "positive",
+            "text": "Good link between inflation targeting and RBI autonomy.",
+            "shape": {
+              "fontSize": 9,
+              "align": "left",
+              "rotationDeg": 0,
+              "lines": 3,
+              "approximate": true
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:08:00.000Z",
+            "sequence": 4
+          },
+          {
+            "annotationId": "a-df8a2d248afa",
+            "index": 10,
+            "page": 1,
+            "bb": [
+              [
+                0.13,
+                0.66
+              ],
+              [
+                0.15,
+                0.78
+              ]
+            ],
+            "type": "bracket_open",
+            "shape": {
+              "spriteRotationDeg": 0,
+              "stretchedToBox": true
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:14:00.000Z",
+            "sequence": 10
+          },
+          {
+            "annotationId": "a-e56ade21f311",
+            "index": 11,
+            "page": 1,
+            "bb": [
+              [
+                0.6,
+                0.66
+              ],
+              [
+                0.62,
+                0.78
+              ]
+            ],
+            "type": "bracket_close",
+            "shape": {
+              "spriteRotationDeg": 0,
+              "stretchedToBox": true
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:15:00.000Z",
+            "sequence": 11
+          },
+          {
+            "annotationId": "a-0900cfb0e726",
+            "index": 12,
+            "page": 1,
+            "bb": [
+              [
+                0.3832,
+                0.7976
+              ],
+              [
+                0.4168,
+                0.8824
+              ]
+            ],
+            "type": "arrow",
+            "shape": {
+              "centre": [
+                0.4,
+                0.84
+              ],
+              "scale": 1.2,
+              "rotationDeg": 90,
+              "flip": false,
+              "pointsToward": "head",
+              "endpoints": {
+                "tail": [
+                  0.4,
+                  0.8824
+                ],
+                "head": [
+                  0.4,
+                  0.7976
+                ]
+              }
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:16:00.000Z",
+            "sequence": 12
+          },
+          {
+            "annotationId": "a-5d1dc71170c8",
+            "index": 13,
+            "page": 1,
+            "bb": [
+              [
+                0.18,
+                0.884
+              ],
+              [
+                0.43,
+                0.916
+              ]
+            ],
+            "type": "pen",
+            "shape": {
+              "path": [
+                [
+                  0.18,
+                  0.912
+                ],
+                [
+                  0.255,
+                  0.884
+                ],
+                [
+                  0.33,
+                  0.916
+                ],
+                [
+                  0.43,
+                  0.888
+                ]
+              ],
+              "stroke": {
+                "width": 0.0045,
+                "unit": "page_width_fraction"
+              }
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:17:00.000Z",
+            "sequence": 13
+          },
+          {
+            "annotationId": "a-d58585790758",
+            "index": 14,
+            "page": 1,
+            "bb": [
+              [
+                0.7625,
+                0.86
+              ],
+              [
+                0.8375,
+                0.9
+              ]
+            ],
+            "type": "stamp",
+            "stamp": "Good",
+            "shape": {
+              "centre": [
+                0.8,
+                0.88
+              ],
+              "scale": 1
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:18:00.000Z",
+            "sequence": 14
+          }
+        ]
+      },
+      {
+        "questionNumber": 2,
+        "pages": [
+          2
+        ],
+        "annotationIndex": [
+          {
+            "annotationId": "a-7405aa97204c",
+            "index": 2,
+            "page": 2,
+            "bb": [
+              [
+                0.14,
+                0.25
+              ],
+              [
+                0.84,
+                0.35
+              ]
+            ],
+            "type": "positive",
+            "feedbackPoint": "Correct: MSF is the RBI's last-resort window for banks.",
+            "number": 2,
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:21:00.000Z",
+            "sequence": 17
+          }
+        ],
+        "ops": [
+          {
+            "annotationId": "a-ec3a14b06047",
+            "index": 15,
+            "page": 2,
+            "bb": [
+              [
+                0.868,
+                0.183
+              ],
+              [
+                0.932,
+                0.217
+              ]
+            ],
+            "type": "circled_score",
+            "score": 4,
+            "maxMarks": 10,
+            "shape": {
+              "centre": [
+                0.9,
+                0.2
+              ],
+              "scale": 1,
+              "approximate": true
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:23:00.000Z",
+            "sequence": 19
+          },
+          {
+            "annotationId": "a-7645046416fb",
+            "index": 16,
+            "page": 2,
+            "bb": [
+              [
+                0.0625,
+                0.2826
+              ],
+              [
+                0.1375,
+                0.3174
+              ]
+            ],
+            "type": "tick",
+            "shape": {
+              "centre": [
+                0.1,
+                0.3
+              ],
+              "scale": 1
+            },
+            "bbSource": "computed",
+            "source": "sme",
+            "createdAt": "2026-01-15T09:22:00.000Z",
+            "sequence": 18
+          }
+        ]
+      }
+    ],
+    "testLevelOps": [
+      {
+        "annotationId": "a-b37ba019df48",
+        "index": 17,
+        "page": 1,
+        "bb": [
+          [
+            0.7666,
+            0.063
+          ],
+          [
+            0.8734,
+            0.097
+          ]
+        ],
+        "type": "circled_score",
+        "scope": "test_total",
+        "score": "7/20",
+        "shape": {
+          "centre": [
+            0.82,
+            0.08
+          ],
+          "scale": 1,
+          "approximate": true
+        },
+        "bbSource": "computed",
+        "source": "sme",
+        "createdAt": "2026-01-15T09:20:00.000Z",
+        "sequence": 16
+      }
+    ]
+  },
+  "callback": {
+    "userScore": 7,
+    "overallFeedback": [
+      {
+        "key": "summary",
+        "label": "Overall summary",
+        "feedback": [
+          "Good structure and relevant points; the analysis stays shallow in places, so link each point to its effect."
+        ]
+      }
+    ],
+    "subjectivequestionsResult": [
+      {
+        "questionNumber": 1,
+        "userScore": 3,
+        "totalScore": 10,
+        "attempted": true,
+        "rating": [
+          {
+            "key": "introduction",
+            "score": 3,
+            "maxScore": 5,
+            "feedback": []
+          },
+          {
+            "key": "content",
+            "score": 2.5,
+            "maxScore": 5,
+            "feedback": [
+              "Key point on the exchange-rate condition is wrong."
+            ]
+          },
+          {
+            "key": "conclusion",
+            "score": 3,
+            "maxScore": 5,
+            "feedback": []
+          },
+          {
+            "key": "language",
+            "score": 3.5,
+            "maxScore": 5,
+            "feedback": []
+          },
+          {
+            "key": "presentation",
+            "score": 3,
+            "maxScore": 5,
+            "feedback": []
+          }
+        ]
+      },
+      {
+        "questionNumber": 2,
+        "userScore": 4,
+        "totalScore": 10,
+        "attempted": true,
+        "rating": [
+          {
+            "key": "introduction",
+            "score": 3,
+            "maxScore": 5,
+            "feedback": []
+          },
+          {
+            "key": "content",
+            "score": 2.5,
+            "maxScore": 5,
+            "feedback": []
+          },
+          {
+            "key": "conclusion",
+            "score": 3,
+            "maxScore": 5,
+            "feedback": []
+          },
+          {
+            "key": "language",
+            "score": 3.5,
+            "maxScore": 5,
+            "feedback": []
+          },
+          {
+            "key": "presentation",
+            "score": 3,
+            "maxScore": 5,
+            "feedback": []
+          }
+        ]
+      }
+    ],
+    "meta": {
+      "program": "UPSC",
+      "totalPages": 2,
+      "reviewer": "Example Reviewer (illustrative)",
+      "evaluator": "redpen_reviewer"
+    },
+    "annotationManifestFileId": "redpen-20260115T090000-614fb79f",
+    "iterationId": "it-RP-EXAMPLE-0001-1",
+    "iterationNo": 1,
+    "evaluationId": "RP-EXAMPLE-0001",
+    "manifestVersion": 2,
+    "annotationSchemaVersion": 2
+  }
+}

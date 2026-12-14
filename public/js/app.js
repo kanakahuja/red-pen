@@ -1,14 +1,31 @@
 // Redpen — answer copy annotation tool.
 import * as pdfjsLib from "../vendor/pdfjs/pdf.min.mjs";
-import { CONFIG, TOOLS, STAMPS, COLORS, SPR, SPRIMG, RED, PENC, TEAMS, BOARDS, CLASSES, SUBJECTS, OTHER_SUBJECT, QTYPES, OTHER_TYPE, SUBJECTIVE, PARAM_MAX, EDGE, IMPORT_LIMITS } from "./config.js";
-import { uid, clamp, r4, isRect, fsOf, fsCq, mkQ, fresh, normalize, check, half, num, toShown, fromShown, countMarks, marksProblem, coverTotal, fileBase, fileSafe, testLabel, numbered as numberedOf, totals as totalsOf, core, isEdited } from "./model.js";
+import { CONFIG, TOOLS, toolsFor, TEXT_FS_DEFAULT, STAMPS, COLORS, SPR, SPRIMG, RED, PENC, TEAMS, BOARDS, CLASSES, SUBJECTS, OTHER_SUBJECT, QTYPES, OTHER_TYPE, SUBJECTIVE, PARAM_MAX, EDGE, IMPORT_LIMITS } from "./config.js";
+import { toDs } from "./dsout.js";
+import { uid, clamp, r4, isRect, fsOf, fsCq, mkQ, fresh, normalize, check, half, num, toShown, fromShown, countMarks, marksProblem, coverTotal, fileBase, fileSafe, testLabel, numbered as numberedOf, totals as totalsOf, core, isEdited, newAid, noteRemoved, nextSeq } from "./model.js";
 import { isDsCallback, isDsManifest, fromDs } from "./ds.js";
 import { buildExport, applyImport, exportPdf, exportHtml, renderPages, downloadFile } from "./export.js";
 import { parseJsonText, validateJson, matchCopy, sha256Hex } from "./importer.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+// The hidden file pickers. app.js needs all five, so it makes any that the page does not already have, instead of
+// assuming index.html is the same version as this file. (A page that is older than the script, for example a cached
+// index.html, used to stop the whole script at load, and then "Get started" did nothing.)
+const FILE_PICKERS = [["file", "application/pdf,image/*", true], ["fileJson", "application/json,.json", true], ["fileQp", "application/pdf,image/*", false], ["fileImpJson", "application/json,.json", false], ["fileImpPdf", "application/pdf,.pdf", false]];
+FILE_PICKERS.forEach(([id, accept, multiple]) => {
+  if (document.getElementById(id)) return;
+  const el = document.createElement("input"); el.type = "file"; el.id = id; el.accept = accept; el.multiple = multiple; el.hidden = true;
+  document.body.appendChild(el);
+});
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// The small dot on a text mark shows its polarity. It is drawn beside the text and never changes the text colour.
+function polDot(el, a) {
+  const old = el.querySelector(":scope>.pdot"); if (old) old.remove();
+  if (!a.pol && a.rp) el.insertAdjacentHTML("beforeend", `<span class="pdot none" title="Choose a polarity"></span>`);
+  else if (a.pol && POL_BY[a.pol]) el.insertAdjacentHTML("beforeend", `<span class="pdot" style="background:${POL_BY[a.pol].hex}" title="${POL_BY[a.pol].tip}"></span>`);
+}
+const POL_BY = { negative: { hex: COLORS.red.hex, tip: "Negative / Incorrect" }, neutral: { hex: COLORS.yellow.hex, tip: "Needs improvement" }, positive: { hex: COLORS.green.hex, tip: "Positive / Correct" } };
 function setElText(e, v) { const n = e.firstChild; if (n && n.nodeType === 3) n.nodeValue = v; else e.insertBefore(document.createTextNode(v), e.firstChild); }
 
 const LS = "redpen:";
@@ -23,6 +40,9 @@ const PDF_OPTS = { cMapUrl: base + "cmaps/", cMapPacked: true, standardFontDataU
 /* ---------------- state ---------------- */
 const freshS = () => fresh(lsGet("reviewer") || "");
 let S = freshS();
+// arrowDir: the way a new arrow points on the screen (0 left, 90 up, 180 right, 270 down)
+const ARDIRS = [["Left", 0], ["Up", 90], ["Right", 180], ["Down", 270]];
+let arrowDir = 0;
 let tool = "select", color = "red", stampSel = "Good", activeQ = 1, selId = null, zoom = 1, fbOn = true, tab = "marks", fbAll = false;
 let fileMeta = null, pages = [], fileName = "", fileKey = "", curPage = 0, focusPop = false, drag = null, saveT = null, dirty = false, jsonMode = "resume";
 let hist = [], hp = -1;
@@ -39,7 +59,7 @@ function setReviewed(v) { reviewed = v; if (!v) S.review = null; $("#expWrap").h
 
 function snap() {
   return JSON.stringify({ meta: S.meta, cohort: S.cohort, testTotal: S.testTotal, setupDone: S.setupDone, rot: S.rot, evalId: S.evalId, startedAt: S.startedAt, inputErrors: S.inputErrors,
-    questions: S.questions, overall: S.overall, aiLoaded: S.aiLoaded,
+    questions: S.questions, overall: S.overall, aiLoaded: S.aiLoaded, removedAi: S.removedAi, seqNext: S.seqNext,
     anns: S.anns.filter((a) => !a._new && !a._draft) });
 }
 function commit() {
@@ -49,7 +69,8 @@ function commit() {
 function resetHist() { hist = [snap()]; hp = 0; updateUndo(); }
 function updateUndo() { $("#btnUndo").disabled = hp <= 0; $("#btnRedo").disabled = hp >= hist.length - 1; }
 function restore(str) {
-  S = normalize(JSON.parse(str)); selId = null;
+  const keepDs = S.ds, keepW = S.dsWarnings;   // the DS files are not part of the undo history, but must not be lost by it
+  S = normalize(JSON.parse(str)); selId = null; if (keepDs) S.ds = keepDs; if (keepW) S.dsWarnings = keepW;
   if (S.questions.length && !S.questions.find((q) => q.id === activeQ)) activeQ = S.questions[0].id;
   geomAll(); renderAll(); saveSoon();
 }
@@ -64,7 +85,10 @@ function qHasWork(q) { return S.anns.some((a) => a.q === q.id) || (q.marks !== n
 
 /* ---------------- rail + options ---------------- */
 function buildRail(){
-  $("#rail").innerHTML=TOOLS.map(t=>`<button class="tl ${t.id===tool?"on":""}" data-tool="${t.id}" title="${esc(t.label)}"><span class="ic">${t.ic}</span>${t.label}</button>`).join("");
+  const list=toolsFor(S.cohort);
+  // the tool in hand may not exist for this team (the team was just changed): go back to Select
+  if(!list.some(t=>t.id===tool)){ tool="select"; $("#pages").dataset.tool=tool; }
+  $("#rail").innerHTML=list.map(t=>`<button class="tl ${t.id===tool?"on":""}" data-tool="${t.id}" title="${esc(t.label)}"><span class="ic">${t.ic}</span>${t.label}</button>`).join("");
   $$(".tl").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 }
 function setTool(t){
@@ -91,6 +115,9 @@ function renderOpts(){
       tl+=`<button class="cchip ${color===c?"on":""}" data-c="${c}"><i class="i-${c}" ${tool!=="box"?`style="background:${PENC[c]}"`:""}></i>${lab}</button>`; });
     tl+=`</div>`;
   }
+  if(tool==="arrow"){
+    tl+=`<div class="grp"><span class="lbl">Points</span>`+ARDIRS.map(k=>`<button class="cchip dchip ${arrowDir===k[1]?"on":""}" data-ar="${k[1]}" title="Arrow pointing ${k[0].toLowerCase()}">${arPic(k[1])}${k[0]}</button>`).join("")+`</div>`;
+  }
   if(tool==="stamp"){
     tl+=`<div class="grp"><span class="lbl">Stamp</span>`+STAMPS.map(x=>`<button class="schip ${stampSel===x?"on":""}" data-s="${esc(x)}">${esc(x)}</button>`).join("")+`</div>`;
   }
@@ -110,6 +137,7 @@ function renderOpts(){
   const pv=$("[data-qprev]",o); if(pv) pv.onclick=()=>stepQ(-1);
   const nx=$("[data-qnext]",o); if(nx) nx.onclick=goNext;
   $$(".cchip",o).forEach(b=>b.onclick=()=>{ color=b.dataset.c; renderOpts(); });
+  $$(".dchip",o).forEach(b=>b.onclick=()=>{ arrowDir=+b.dataset.ar; renderOpts(); });
   $$(".schip",o).forEach(b=>b.onclick=()=>{ stampSel=b.dataset.s; renderOpts(); });
   const t=TOOLS.find(x=>x.id===tool);
   $("#hint").textContent=fbOn?t.hint:"Annotations are hidden.";
@@ -133,6 +161,7 @@ function refreshChips(){ $$(".qchip[data-q]").forEach(b=>{ const x=S.questions.f
 function setNA(q,checked){
   q.attempted=!checked; delete q.badMarks;
   if(!q.attempted){ q.marks=0; const had=S.anns.filter(a=>a.type==="stamp"&&a.q===q.id).length;
+    S.anns.filter(a=>a.type==="stamp"&&a.q===q.id).forEach(a=>noteRemoved(S,a,"not_attempted"));
     S.anns=S.anns.filter(a=>!(a.type==="stamp"&&a.q===q.id)); if(had) toast("Stamp removed."); }
   else q.marks=null;
   commit(); renderOpts(); renderOverlays(); renderSide();
@@ -190,7 +219,7 @@ function buildPages(){
   io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) paintPage(+e.target.dataset.i); }),{root:stage,rootMargin:"700px 0px"});
   pages.forEach((p,i)=>{
     const el=document.createElement("div"); el.className="pg"; el.dataset.i=i; el.style.aspectRatio=p.w+" / "+p.h;
-    el.innerHTML=`<span class="pn">${i+1}</span><span class="prot"><button type="button" data-pr="-90" title="Turn this page left">⟲ Left</button><button type="button" data-pr="90" title="Turn this page right">Right ⟳</button><button type="button" data-pr="180" title="Turn this page upside down">⇅ 180°</button></span><div class="rot"><canvas></canvas></div><div class="ov"></div><div class="pov"></div>`;
+    el.innerHTML=`<span class="pn">${i+1}</span><div class="rot"><canvas></canvas></div><div class="ov"></div><div class="pov"></div>`;
     pagesEl.appendChild(el); io.observe(el); seenIO.observe(el);
   });
   layout(); updatePager();
@@ -229,9 +258,21 @@ function shownRect(a){
   const x0=Math.min(p0[0],p1[0]), x1=Math.max(p0[0],p1[0]), y0=Math.min(p0[1],p1[1]), y1=Math.max(p0[1],p1[1]);
   return {rot,m,x0,y0,x1,y1,l:pc(x0*m.rx-(m.rx-1)/2),t:pc(y0*m.ry-(m.ry-1)/2),w:pc((x1-x0)*m.rx),h:pc((y1-y0)*m.ry)};
 }
+// A bracket is a picture. It is turned with the page (a.o is how it was turned when it was put down, so it stood upright then),
+// and its box is the box it fills once turned. This sizes and turns the picture inside that box.
+// How the arrow appears on the page as shown: its own direction plus the turn of the page. 0 is the way the picture is drawn (pointing left).
+let advOpen=false;   // the Advanced formatting section of the Text popover stays as the SME left it
+const arPic=d=>`<img class="arpic" src="${SPR.arrow.src}" alt="" draggable="false" style="transform:rotate(${d}deg)">`;
+const arShown=a=>((((a.rot||0)+rotOf(a.page))%360)+360)%360;
+function brSet(el,a){
+  const im=el.firstElementChild, p=pages[a.page]; if(!im||!p) return;
+  const rot=rotOf(a.page), oo=((a.o||0)%360+360)%360, t=(oo+rot)%360, Wp=(a.w||0)*p.w||1, Hp=(a.h||0)*p.h||1;
+  const so=rot%180!==0, sW=so?Hp:Wp, sH=so?Wp:Hp, po=oo%180!==0, iw=po?Hp:Wp, ih=po?Wp:Hp;
+  im.style.width=(iw/sW*100)+"%"; im.style.height=(ih/sH*100)+"%"; im.style.transform="translate(-50%,-50%) rotate("+t+"deg)";
+}
 function geom(el,a){
   const r=shownRect(a), m=r.m;
-  if(isRect(a)){ el.style.left=r.l; el.style.top=r.t; el.style.width=r.w; el.style.height=r.h; }
+  if(isRect(a)){ el.style.left=r.l; el.style.top=r.t; el.style.width=r.w; el.style.height=r.h; if(isBracket(a)) brSet(el,a); }
   else if(a.type==="underline"||a.type==="strike"){
     const vert=r.rot%180!==0; el.classList.toggle("vl",vert);
     if(vert){ el.style.left=pc(r.x0*m.rx-(m.rx-1)/2); el.style.top=r.t; el.style.height=r.h; el.style.width=""; }
@@ -244,7 +285,9 @@ function geom(el,a){
     const q=toShown(a.x,a.y,rot); el.style.left=pc(q[0]*m.rx-(m.rx-1)/2); el.style.top=pc(q[1]*m.ry-(m.ry-1)/2);
     el.style.transform="translate("+tx+","+ty+") rotate("+(a.rot||0)+"deg)";
   }
-  else { const q=toShown(a.x,a.y,r.rot); el.style.left=pc(q[0]*m.rx-(m.rx-1)/2); el.style.top=pc(q[1]*m.ry-(m.ry-1)/2); }
+  else { const q=toShown(a.x,a.y,r.rot); el.style.left=pc(q[0]*m.rx-(m.rx-1)/2); el.style.top=pc(q[1]*m.ry-(m.ry-1)/2);
+    // An arrow points where it was turned to, plus the turn of the page, so it keeps pointing at the same part of the answer.
+    if(a.type==="arrow") el.style.transform="translate(-50%,-50%) rotate("+((((a.rot||0)+r.rot)%360+360)%360)+"deg)"+(a.flip?" scaleX(-1)":""); }
 }
 function penSvg(a){
   const r=shownRect(a), rot=r.rot, dx=(r.x1-r.x0)||1e-6, dy=(r.y1-r.y0)||1e-6;
@@ -254,7 +297,14 @@ function penSvg(a){
 }
 function setSpr(el,key,a){ const sp=SPR[key]; el.style.width=(sp.cq*(a.sc||1))+"cqw"; el.innerHTML='<img src="'+sp.src+'" alt="" draggable="false">'; }
 // Ticks, crosses, stamps and circled scores are resized by dragging their corner.
-const isScalable=a=>a.type==="tick"||a.type==="cross"||a.type==="score"||(a.type==="stamp"&&!!SPR[a.stamp]);
+const isBracket=a=>a.type==="bracket_open"||a.type==="bracket_close";
+const isScalable=a=>a.type==="tick"||a.type==="arrow"||a.type==="cross"||a.type==="score"||(a.type==="stamp"&&!!SPR[a.stamp]);
+// Usual size of a bracket: 12% of the page as shown, and as wide as the picture is (22 x 115). Stored on the page as opened,
+// so the two sizes swap when the reviewer has turned the page sideways.
+function bracketSize(pg){
+  const p=pages[pg], odd=rotOf(pg)%180!==0, Rs=p?(odd?p.h/p.w:p.w/p.h):.7;
+  const sh=.12, sw=sh*(22/115)/Rs; return odd?{w:r4(sh),h:r4(sw)}:{w:r4(sw),h:r4(sh)};
+}
 function annEl(a,num){
   const el=document.createElement("div"); el.className="an "+a.type; el.dataset.id=a.id; geom(el,a);
   if(a.id===selId) el.classList.add("sel");
@@ -262,13 +312,14 @@ function annEl(a,num){
     el.classList.add("c-"+a.color); if(!a.text.trim()) el.classList.add("nofb");
     el.title=a.text||"";
     el.innerHTML=`<span class="num">${num||""}<em>Q${a.q}</em></span>`;
-  } else if(a.type==="tick"||a.type==="cross"){ setSpr(el,a.type,a); }
+  } else if(a.type==="tick"||a.type==="cross"||a.type==="arrow"){ setSpr(el,a.type,a); }
   else if(a.type==="score"){ el.textContent=a.value||"0"; if(a.sc) el.style.setProperty("--k",a.sc); }
   else if(a.type==="stamp"){ if(SPR[a.stamp]){ el.classList.add("simg"); setSpr(el,a.stamp,a); } else el.textContent=a.stamp; }
   else if(a.type==="underline"){ el.classList.add("c-red"); el.innerHTML=`<span class="ln"></span>`+(a.text?`<span class="cm">💬</span>`:""); el.title=a.text||""; }
   else if(a.type==="strike"){ el.innerHTML=`<span class="ln"></span>`; }
-  else if(a.type==="text"){ el.classList.add("c-red"); el.textContent=a.value||""; el.style.fontSize=fsCq(a)+"cqw"; el.style.textAlign=a.al||"left"; }
+  else if(a.type==="text"){ el.classList.add("c-red"); el.textContent=a.value||""; el.style.fontSize=fsCq(a)+"cqw"; el.style.textAlign=a.al||"left"; polDot(el,a); }
   else if(a.type==="circle"){ el.classList.add("c-red"); }
+  else if(a.type==="bracket_open"||a.type==="bracket_close"){ el.innerHTML='<img src="'+SPR[a.type].src+'" alt="" draggable="false">'; brSet(el,a); }
   else if(a.type==="pen"){ el.classList.add("c-red"); el.innerHTML=penSvg(a); }
   if(S.aiLoaded && !a._new){
     if(a.src==="ai"&&isEdited(a)) el.insertAdjacentHTML("beforeend",`<span class="bdg" title="Edited from AI draft">edited</span>`);
@@ -280,6 +331,8 @@ function annEl(a,num){
     const at=(cx,cy)=>toShown(a.x+cx*w,a.y+cy*h,rot);
     const hs=[];
     if(isRect(a)) [["nw",0,0],["ne",1,0],["sw",0,1],["se",1,1]].forEach(k=>{ const q=at(k[1],k[2]); hs.push([k[0],(q[1]<c[1]?"n":"s")+(q[0]<c[0]?"w":"e")]); });
+    if(isBracket(a)) [["n",.5,0],["s",.5,1],["w",0,.5],["e",1,.5]].forEach(k=>{ const q=at(k[1],k[2]), ddx=q[0]-c[0], ddy=q[1]-c[1]; hs.push([k[0],Math.abs(ddx)>=Math.abs(ddy)?(ddx<0?"w":"e"):(ddy<0?"n":"s")]); });
+    if(isRect(a)) {}
     else if(a.type==="underline"||a.type==="strike"||a.type==="text") [["w",0],["e",1]].forEach(k=>{ const q=at(k[1],0), ddx=q[0]-c[0], ddy=q[1]-c[1]; hs.push([k[0],Math.abs(ddx)>=Math.abs(ddy)?(ddx<0?"w":"e"):(ddy<0?"n":"s")]); });
     else if(isScalable(a)) hs.push(["se","se"]);
     hs.forEach(k=>el.insertAdjacentHTML("beforeend",`<span class="h ${k[1]}" data-h="${k[0]}"></span>`));
@@ -304,6 +357,29 @@ function renderOverlays(only){
 function fitPop(d){
   const st=stage.getBoundingClientRect(), mb=70, m=8; let r=d.getBoundingClientRect();
   if(r.bottom>st.bottom-mb&&d.style.top&&d.dataset.dy0!=null){ d.style.top=""; d.style.bottom="calc("+pc(1-(+d.dataset.dy0))+" + 22px)"; r=d.getBoundingClientRect(); }
+  // Keep the popup off the mark being edited, so the SME can read what they wrote. Try the usual place, then the
+  // other side, then beside it, and take the first place that is on screen and clear of the mark. Otherwise nudge it in.
+  const mk=d.dataset.for&&$(`.an[data-id="${d.dataset.for}"]`);
+  if(mk){
+    const q=mk.getBoundingClientRect(), g=12, grow=mk.classList.contains("text")?Math.max(0,44-q.height):0;   // a text mark grows downward as it is typed
+    const M={l:q.left-g, r:q.right+g, t:q.top-g, b:q.bottom+g+grow};
+    const w=r.width, h=r.height, cx=Math.min(Math.max(r.left,st.left+m),st.right-m-w);
+    const spots=[{l:cx,t:M.t-h},{l:cx,t:M.b},{l:M.r,t:q.top},{l:M.l-w,t:q.top}];
+    if(r.top>=q.bottom-1) spots.unshift(spots.splice(1,1)[0]);   // it was under the mark: prefer under
+    const fits=c=>c.l>=st.left+m&&c.l+w<=st.right-m&&c.t>=st.top+m&&c.t+h<=st.bottom-mb;
+    const clear=c=>c.l+w<=M.l||c.l>=M.r||c.t+h<=M.t||c.t>=M.b;
+    const hit=r.left<M.r&&r.right>M.l&&r.top<M.b&&r.bottom>M.t;
+    const cur={l:r.left,t:r.top};
+    if(hit||!fits(cur)){
+      let pick=spots.find(c=>fits(c)&&clear(c));
+      if(!pick){
+        const ov=c=>Math.max(0,Math.min(c.l+w,M.r)-Math.max(c.l,M.l))*Math.max(0,Math.min(c.t+h,M.b)-Math.max(c.t,M.t));
+        const cl=spots.map(c=>({l:Math.min(Math.max(c.l,st.left+m),st.right-m-w),t:Math.min(Math.max(c.t,st.top+m),st.bottom-mb-h)}));
+        pick=cl.find(clear)||cl.reduce((b,c)=>ov(c)<ov(b)?c:b);
+      }
+      if(pick){ d.style.translate=(pick.l-r.left)+"px "+(pick.t-r.top)+"px"; return; }
+    }
+  }
   let dx=0,dy=0;
   if(r.bottom>st.bottom-mb) dy=st.bottom-mb-r.bottom;
   if(r.top+dy<st.top+m) dy=st.top+m-r.top;
@@ -312,7 +388,7 @@ function fitPop(d){
   if(dx||dy) d.style.translate=dx+"px "+dy+"px";
 }
 function popEl(a,num){
-  const d=document.createElement("div"); d.className="pop";
+  const d=document.createElement("div"); d.className="pop"; d.dataset.for=a.id;
   // Place the popover from where the mark appears on screen (the page may be turned).
   const rot=rotOf(a.page), p0=toShown(a.x,a.y,rot), p1=toShown(a.x+(a.w||0),a.y+(a.h||0),rot);
   const dx0=Math.min(p0[0],p1[0]), dx1=Math.max(p0[0],p1[0]), dy0=Math.min(p0[1],p1[1]), dy1=Math.max(p0[1],p1[1]);
@@ -338,17 +414,27 @@ function popEl(a,num){
     h+=`<div class="ph">Stamp</div><div class="chips">`+STAMPS.map(s=>`<button class="chip ${a.stamp===s?"on":""}" data-st="${esc(s)}">${esc(s)}</button>`).join("")+`</div>`+SC;
   } else if(a.type==="text"){
     const AL={left:"M0 1h14M0 5h9M0 9h12",center:"M0 1h14M2.5 5h9M1 9h12",right:"M0 1h14M5 5h9M2 9h12"};
-    h+=`<div class="ph">Text</div><textarea class="wt" data-ann="${a.id}" placeholder="Type here">${esc(a.value)}</textarea>
-      <div class="trow"><span class="lbl">Size</span><button class="sm" data-fs="-1">−</button><input type="number" class="fsin" min="6" max="60" value="${fsOf(a)}" data-fsin><button class="sm" data-fs="1">+</button>
-      <span class="lbl" style="margin-left:6px">Align</span>`+["left","center","right"].map(k=>`<button class="sm ${(a.al||"left")===k?"pri":""}" data-al="${k}" title="Align ${k}"><svg width="14" height="10" viewBox="0 0 14 10"><path d="${AL[k]}" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>`).join("")+`</div>
-      <div class="trow"><span class="lbl">Rotate</span><button class="sm" data-rot="-5">−</button><input type="number" class="fsin" min="-180" max="180" value="${a.rot||0}" data-rotin><span style="font-size:12px;color:var(--sub)">°</span><button class="sm" data-rot="5">+</button><button class="sm" data-rot0="1">Straight</button></div>`;
+    h+=`<div class="ph">Text</div><textarea class="wt" data-ann="${a.id}" rows="3" placeholder="Type your feedback here">${esc(a.value)}</textarea>`;
+    if(S.cohort==="upsc") h+=`<div class="polgrp" role="group" aria-label="Polarity (required)"><div class="pollbl">Polarity <em>required</em></div><div class="polrow">`+[["negative","Negative","Negative / Incorrect"],["neutral","Needs improvement","Needs improvement"],["positive","Positive","Positive / Correct"]].map(k=>`<button type="button" class="polb p-${k[0]} ${a.pol===k[0]?"on":""}" data-pol="${k[0]}" title="${k[2]}" aria-pressed="${a.pol===k[0]}"><i></i><span>${k[1]}</span><b class="ck" aria-hidden="true">✓</b></button>`).join("")+`</div><div class="perr" id="polErr" role="alert" hidden>Choose a polarity before you click Done.</div></div>`;
+    h+=`
+      <details class="adv" ${advOpen?"open":""}><summary>Advanced formatting<span class="advs">Size ${fsOf(a)} · ${a.al||"left"} · ${a.rot||0}°</span></summary>
+      <div class="trow"><span class="lbl">Size</span><button class="sm" data-fs="-1">−</button><input type="number" class="fsin" min="6" max="60" value="${fsOf(a)}" data-fsin><button class="sm" data-fs="1">+</button></div>
+      <div class="trow"><span class="lbl">Align</span>`+["left","center","right"].map(k=>`<button class="sm ${(a.al||"left")===k?"pri":""}" data-al="${k}" title="Align ${k}" aria-label="Align ${k}"><svg width="14" height="10" viewBox="0 0 14 10"><path d="${AL[k]}" stroke="currentColor" stroke-width="1.6" fill="none"/></svg></button>`).join("")+`</div>
+      <div class="trow"><span class="lbl">Rotate</span><button class="sm" data-rot="-5">−</button><input type="number" class="fsin" min="-180" max="180" value="${a.rot||0}" data-rotin><span style="font-size:12px;color:var(--sub)">°</span><button class="sm" data-rot="5">+</button><button class="sm" data-rot0="1">Straight</button></div></details>`;
+    d.classList.add("pw");
   } else if(a.type==="circle"){ h+=`<div class="ph">Circle</div>`;
+  } else if(a.type==="arrow"){
+    h+=`<div class="ph">Arrow</div><div class="trow"><span class="lbl">Points</span>`+ARDIRS.map(k=>`<button class="sm dchip ${arShown(a)===k[1]&&!a.flip?"on":""}" data-ad="${k[1]}" title="Point ${k[0].toLowerCase()}" aria-label="Point ${k[0].toLowerCase()}">${arPic(k[1])}</button>`).join("")+`<button class="sm" data-do="aflip" title="Mirror the arrow">⇄ Flip</button></div>
+      <div class="trow"><span class="lbl">Turn</span><button class="sm" data-arot="-15">−</button><input type="number" class="fsin" min="0" max="359" value="${arShown(a)}" data-arin><span style="font-size:12px;color:var(--sub)">°</span><button class="sm" data-arot="15">+</button></div>${SC}`;
+  } else if(isBracket(a)){ h+=`<div class="ph">${a.type==="bracket_open"?"Opening bracket":"Closing bracket"}</div><div class="hint2" style="font-size:12px;color:var(--sub)">Drag to move. Drag a corner or edge to resize.</div>`;
   } else if(a.type==="pen"){ h+=`<div class="ph">Pen</div>`;
   } else { h+=`<div class="ph">Strike-through</div>`; }
+  if(a.type==="text") h+=`<div class="foot">`;
   if(!a.total) h+=`<div class="qrow2"><span class="lbl">Question</span><select data-qsel>${S.questions.map(q=>`<option value="${q.id}" ${q.id===a.q?"selected":""}>Q${q.id}</option>`).join("")}</select></div>`;
   h+=`<div class="row">`;
   if(a.src==="ai"&&isEdited(a)) h+=`<button class="sm" data-do="restore">Restore AI version</button>`;
   h+=`<button class="sm danger" data-do="del">Delete</button><button class="sm pri" data-do="done">Done</button></div>`;
+  if(a.type==="text") h+=`</div>`;
   d.innerHTML=h;
   const qs=$("[data-qsel]",d); if(qs) qs.onchange=()=>{ a.q=+qs.value; activeQ=a.q; touch(a); renderOpts(); renderSide(); renderOverlays(a.page); };
   $$("[data-c]",d).forEach(b=>b.onclick=()=>{ a.color=b.dataset.c; touch(a); focusPop=true; renderOverlays(a.page); renderSide(); });
@@ -361,6 +447,12 @@ function popEl(a,num){
   const r0=$("[data-rot0]",d); if(r0) r0.onclick=()=>setRot(0);
   $$("[data-al]",d).forEach(b=>b.onclick=()=>{ a.al=b.dataset.al; const te=$(`.an[data-id="${a.id}"]`); if(te) te.style.textAlign=a.al; $$("[data-al]",d).forEach(x=>x.classList.toggle("pri",x===b)); touch(a); });
   $$("[data-sc]",d).forEach(b=>b.onclick=()=>{ a.sc=clamp(Math.round(((a.sc||1)+(+b.dataset.sc)*.15)*100)/100,.5,3); const te=$(`.an[data-id="${a.id}"]`), key=a.type==="stamp"?a.stamp:a.type; if(te&&SPR[key]) te.style.width=(SPR[key].cq*a.sc)+"cqw"; if(te&&a.type==="score") te.style.setProperty("--k",a.sc); touch(a); });
+  const setAr=v=>{ v=((Math.round(v)||0)%360+360)%360; a.rot=((v-rotOf(a.page))%360+360)%360; const te=$(`.an[data-id="${a.id}"]`); if(te) geom(te,a); const ai=$("[data-arin]",d); if(ai) ai.value=arShown(a); touch(a); };
+  $$("[data-pol]",d).forEach(b=>b.onclick=()=>{ const v=b.dataset.pol; a.pol=a.pol===v?null:v; if(!a.pol) delete a.pol; else delete a.rp; const pe=$("#polErr",d); if(pe) pe.hidden=true; const pg=$(".polgrp",d); if(pg) pg.classList.remove("bad"); const te=$(`.an[data-id="${a.id}"]`); if(te) polDot(te,a); $$("[data-pol]",d).forEach(x=>{ const on=x.dataset.pol===a.pol; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); }); touch(a); });
+  const adv=$("details.adv",d); if(adv) adv.addEventListener("toggle",()=>{ advOpen=adv.open; });
+  $$("[data-ad]",d).forEach(b=>b.onclick=()=>setAr(+b.dataset.ad));
+  $$("[data-arot]",d).forEach(b=>b.onclick=()=>setAr(arShown(a)+(+b.dataset.arot)));
+  const ain=$("[data-arin]",d); if(ain) ain.onchange=()=>setAr(parseFloat(ain.value));
   $$("[data-st]",d).forEach(b=>b.onclick=()=>{ a.stamp=b.dataset.st; touch(a); renderOverlays(a.page); });
   const ta=$("textarea",d);
   if(ta){ ta.oninput=()=>{ if(a.type==="text"){ a.value=ta.value; const te=$(`.an[data-id="${a.id}"]`); if(te) setElText(te,a.value); saveSoon(); return; } a.text=ta.value; ta.classList.toggle("req",a.type==="box"&&!a.text.trim()); syncText(a.id,ta.value,ta); updateBoxTitle(a); saveSoon(); };
@@ -372,6 +464,7 @@ function popEl(a,num){
            inp.onkeydown=e=>{ if(e.key==="Enter") done(a); if(e.key==="Escape"){ e.stopPropagation(); finalizeSel(); renderOverlays(); } }; }
   $$("[data-do]",d).forEach(b=>b.onclick=()=>{
     const k=b.dataset.do;
+    if(k==="aflip"){ a.flip=!a.flip; const te=$(`.an[data-id="${a.id}"]`); if(te) geom(te,a); touch(a); return; }
     if(k==="flip"){ a.type=a.type==="tick"?"cross":"tick"; touch(a); renderOverlays(a.page); }
     else if(k==="del"){ removeAnn(a.id,!a._new); }
     else if(k==="restore"){ const o=JSON.parse(a.orig); [a.type,a.page,a.x,a.y,a.w,a.h,a.color,a.text,a.value,a.stamp,a.q]=o; touch(a); renderAll(); }
@@ -386,6 +479,7 @@ function done(a){
   if(a.type==="box"&&!a.text.trim()){ toast("Feedback is required."); focusPop=true; renderOverlays(a.page); return; }
   if(a.type==="score"&&!String(a.value).trim()){ toast("Enter the marks."); return; }
   if(a.type==="text"&&!String(a.value).trim()){ toast("Enter some text."); return; }
+  if(a.type==="text"&&S.cohort==="upsc"&&!a.pol){ const pe=$("#polErr"), pg=$(".polgrp"); if(pe) pe.hidden=false; if(pg){ pg.classList.add("bad"); pg.scrollIntoView({block:"nearest"}); } const b1=$("[data-pol]"); if(b1) b1.focus(); toast("Choose a polarity first."); return; }
   select(null);
 }
 
@@ -395,7 +489,7 @@ function finalizeSel(silent){
   let remove=false;
   if(a.type==="box"&&!a.text.trim()){ remove=true; if(!silent) toast("Box removed. Feedback is required."); }
   if((a.type==="score"||a.type==="text")&&!String(a.value).trim()) remove=true;
-  if(remove){ S.anns=S.anns.filter(x=>x.id!==a.id); selId=null; return; }
+  if(remove){ noteRemoved(S,a,"empty"); S.anns=S.anns.filter(x=>x.id!==a.id); selId=null; return; }
   if(a._new){ delete a._new; commit(); }
 }
 function select(id){
@@ -405,10 +499,11 @@ function select(id){
   if(id&&prev!==id) $$(".fbi").forEach(e=>e.classList.toggle("on",e.dataset.id===id));
 }
 function removeAnn(id,doCommit){
+  noteRemoved(S,find(id),"deleted");
   S.anns=S.anns.filter(a=>a.id!==id); if(selId===id) selId=null;
   if(doCommit) commit(); renderOpts(); renderOverlays(); renderSide();
 }
-function add(props){ const a=Object.assign({id:uid(),q:activeQ,src:"reviewer",t:Date.now()},props); S.anns.push(a); return a; }
+function add(props){ const a=Object.assign({id:uid(),aid:newAid(),seq:nextSeq(S),q:activeQ,src:"reviewer",t:Date.now()},props); S.anns.push(a); return a; }
 
 /* ---------------- pointer interactions ---------------- */
 // Pointer position on the page as opened. r is the box shown on screen; rot is how far the page is turned.
@@ -437,13 +532,14 @@ pagesEl.addEventListener("pointerdown",e=>{
 function startDraw(e,i,pgEl){
   finalizeSel(); selId=null;
   const r=pgEl.getBoundingClientRect(), p=pt(e,r,rotOf(i));
+  if(tool==="arrow"){ add({type:"arrow",page:i,x:r4(p.x),y:r4(p.y),rot:(arrowDir-rotOf(i)+720)%360,flip:false}); commit(); renderOpts(); renderOverlays(i); renderSide(); return; }
   if(tool==="tick"||tool==="cross"){ add({type:tool,page:i,x:r4(p.x),y:r4(p.y)}); commit(); renderOpts(); renderOverlays(i); renderSide(); return; }
   if(tool==="score"){
     const q=curQ(); const a=add({type:"score",page:i,x:r4(p.x),y:r4(p.y),value:(q.attempted&&q.marks!==null&&q.marks!=="")?String(q.marks):"",_new:true});
     selId=a.id; focusPop=true; renderOverlays(); return;
   }
   if(tool==="text"){
-    const tw=Math.max(.15,Math.min(.4,1-p.x)); const a=add({type:"text",page:i,x:r4(Math.min(p.x,1-tw)),y:r4(p.y),w:r4(tw),fs:12,al:"left",value:"",color:"red",_new:true});
+    const tw=Math.max(.15,Math.min(.4,1-p.x)); const a=add({type:"text",page:i,x:r4(Math.min(p.x,1-tw)),y:r4(p.y),w:r4(tw),fs:TEXT_FS_DEFAULT,al:"left",value:"",color:"red",...(S.cohort==="upsc"?{rp:true}:{}),_new:true});
     selId=a.id; focusPop=true; renderOverlays(); return;
   }
   if(tool==="stamp"){
@@ -454,7 +550,7 @@ function startDraw(e,i,pgEl){
     if(ex){ toast("Q"+q.id+" already has a stamp."); setTool("select"); select(ex.id); return; }
     add({type:"stamp",page:i,x:r4(p.x),y:r4(p.y),stamp:stampSel}); commit(); renderOpts(); renderOverlays(i); renderSide(); return;
   }
-  if(["box","underline","strike","circle","pen"].indexOf(tool)>=0){
+  if(["box","underline","strike","circle","pen","bracket_open","bracket_close"].indexOf(tool)>=0){
     const col=tool==="box"?color:"red";
     const a=add({type:tool,page:i,x:p.x,y:p.y,w:0,h:0,color:col,text:"",_draft:true});
     if(tool==="pen"){ a.raw=[[p.x,p.y]]; a.pts=[]; }
@@ -476,7 +572,7 @@ window.addEventListener("pointermove",e=>{
       a.x=Math.min.apply(null,xs); a.y=Math.min.apply(null,ys); a.w=Math.max(.001,Math.max.apply(null,xs)-a.x); a.h=Math.max(.001,Math.max.apply(null,ys)-a.y);
       a.pts=a.raw.map(q=>[(q[0]-a.x)/a.w,(q[1]-a.y)/a.h]);
     }
-    else if(a.type==="box"||a.type==="circle"){ a.x=Math.min(drag.sx,p.x); a.y=Math.min(drag.sy,p.y); a.w=Math.abs(p.x-drag.sx); a.h=Math.abs(p.y-drag.sy); }
+    else if(a.type==="box"||a.type==="circle"||isBracket(a)){ a.x=Math.min(drag.sx,p.x); a.y=Math.min(drag.sy,p.y); a.w=Math.abs(p.x-drag.sx); a.h=Math.abs(p.y-drag.sy); }
     else { a.x=Math.min(drag.sx,p.x); a.y=drag.sy; a.w=Math.abs(p.x-drag.sx); a.h=0; }
   } else if(drag.mode==="move"){
     const w=a.w||0,h=a.h||0;
@@ -502,7 +598,13 @@ window.addEventListener("pointerup",e=>{
   if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid)) return; const d=drag; drag=null; const a=find(d.id); if(!a) return;
   if(d.mode==="draw"){
     delete a._draft;
-    const tooSmall=a.type==="pen"?(a.raw.length<3||(a.w<.006&&a.h<.006)):(a.type==="box"||a.type==="circle")?(a.w<.012||a.h<.01):(a.w<.02);
+    if(isBracket(a)){
+      // A click (or a tiny drag) puts down a bracket of the usual size, centred on the click. A real drag keeps the size drawn.
+      if(a.h<.02){ const s=bracketSize(a.page); a.w=s.w; a.h=s.h; a.x=clamp(d.sx-s.w/2,0,1-s.w); a.y=clamp(d.sy-s.h/2,0,1-s.h); }
+      else a.w=Math.max(a.w,.008);
+      a.o=(360-rotOf(a.page))%360; if(!a.o) delete a.o;
+    }
+    const tooSmall=a.type==="pen"?(a.raw.length<3||(a.w<.006&&a.h<.006)):(a.type==="box"||a.type==="circle"||isBracket(a))?(a.w<.006||a.h<.01):(a.w<.02);
     if(a.type==="pen"){ const st=Math.ceil(a.pts.length/250); a.pts=a.pts.filter((_,k)=>k%st===0||k===a.pts.length-1).map(q=>[r4(q[0]),r4(q[1])]); delete a.raw; }
     if(tooSmall){ S.anns=S.anns.filter(x=>x.id!==a.id); renderOverlays(d.page); return; }
     a.x=r4(a.x);a.y=r4(a.y);a.w=r4(a.w);a.h=r4(a.h);
@@ -604,6 +706,9 @@ function renderMarks(){
     // Overall feedback sits at the top of the right panel, before the questions
     if(S.questions.every(qDone)) h+=`<div class="sumBox top"><h3>Overall feedback</h3><textarea id="overall" placeholder="Sum up how the student did on the whole copy: what went well and what to work on.">${esc(S.overall)}</textarea>${String(S.overall||"").trim()?"":`<div class="hintline">Pending. Write it before you finish the check.</div>`}</div>`;
     else h+=`<div class="sumBox top"><h3>Overall feedback</h3><div class="hintline">Mark every question first. Then you can write the overall feedback here.</div></div>`;
+  } else if(up){
+    // UPSC: the same place, but always open for writing. It is saved with this copy as overall_summary.
+    h+=`<div class="sumBox top"><h3>Overall feedback</h3><textarea id="overall" placeholder="Overall feedback on the whole copy: what went well and what to improve.">${esc(S.overall)}</textarea></div>`;
   }
   h+=`<div class="qlist">`+S.questions.map(x=>{
     const n=countMarks(S,x.id).total, sc=!x.attempted?"Not attempted":(qDone(x)?x.marks+" / "+x.max:"–");
@@ -620,7 +725,6 @@ function renderMarks(){
           (on?`<textarea class="prmfb" data-edgenote="${ei}" placeholder="${x.k==="Other"?"Describe the special case":"Add a comment: what exactly, and where on the copy?"}">${esc((q.edgeNotes||{})[x.k]||"")}</textarea>`:""); }).join("")+`</details>`;
   }
   h+=`<label class="qnote">Note for this question<textarea class="prmfb" data-qnote placeholder="Anything unusual? Write it here, for example: handwriting hard to read, or why you gave these marks.">${esc(q.comment||"")}</textarea></label></div>`;
-  if(up) h+=`<div class="sumBox"><h3>Overall summary</h3><textarea id="overall" placeholder="Overall feedback on the copy">${esc(S.overall)}</textarea></div>`;
   w.innerHTML=h;
 }
 function renderFb(){
@@ -826,7 +930,7 @@ function detailsForm(wizard) {
       S.anns.forEach((a) => { if (a.q > rows.length) a.q = rows.length; });
       if (!S.questions.find((q) => q.id === activeQ)) activeQ = 1;
       S.setupDone = true;
-      if (wizard) { wiz.draft = null; wiz.step = 3; renderWizard(); return; }
+      if (wizard) { wiz.draft = null; wiz.step = 3; buildRail(); renderOpts(); renderWizard(); return; }
       commit(); closeModal(); renderAll(); updateQpBtn();
       if (link && !qp.has) qpTryLink(link);
     };
@@ -935,6 +1039,12 @@ function addCoverTotal() {
   commit(); renderOverlays(0);
 }
 const data = () => buildExport({ S, pages, fileName, qpName: qp.has ? qp.name : "", fileMeta });
+function saveDs() {
+  const o = toDs(data());
+  downloadFile(o.names.manifest, JSON.stringify(o.manifest, null, 2), "application/json");
+  setTimeout(() => downloadFile(o.names.callback, JSON.stringify(o.callback, null, 2), "application/json"), 400);
+  toast("Saved the DS manifest and callback.");
+}
 function saveJson() { downloadFile(fileBase(S, baseName()) + ".redpen.json", JSON.stringify(data(), null, 2), "application/json"); dirty = false; }
 async function savePdf() {
   busy(true, "Building PDF…");
@@ -1030,7 +1140,7 @@ function renderReview() {
         completed_at: new Date().toISOString(), checks: rvSteps().map((n) => (n === "overall" ? "overall_feedback" : n)), overall_feedback_written: S.cohort === "foundation" ? !!String(S.overall || "").trim() : undefined,
         total_confirmed: tt.got + " out of " + tt.max, cover_total_written: cv.ann.value, no_bonus_marks_confirmed: true,
         warnings_shown: r2.warnings.map((w) => w.msg),
-        warnings: r2.warnings.map((w) => ({ message: w.msg, kind: w.kind, question: w.q || null, page: w.page == null ? null : w.page + 1 })),
+        warnings: r2.warnings.map((w) => ({ message: w.msg, kind: w.kind, ...(w.q ? { question: w.q } : {}), ...(w.page == null ? {} : { page: w.page + 1 }) })),
         question_flags: Object.keys(r2.byQ).map((k) => ({ question: +k, flags: r2.byQ[k].map((x) => TAGTXT[x] || x) })),
         page_flags: Object.keys(r2.byPage).map((k) => ({ page: +k + 1, flags: r2.byPage[k] })),
         pages_viewed: pages.map((_, i) => i).filter((i) => viewed.has(i)).map((i) => i + 1),
@@ -1209,7 +1319,7 @@ function openJson(txts) {
     ds = fromDs(cb || null, mf || null); j = ds.json; asDraft = true;
     if (mf && mf.pageCount && pages.length && mf.pageCount !== pages.length) toast("The manifest has " + mf.pageCount + " pages; this copy has " + pages.length + ".");
   } else j = objs[0];
-  const r = applyImport(S, j, asDraft, pages.length);
+  const r = applyImport(S, j, asDraft, pages.length, ds ? ds.ds : null);
   if (ds && !r.error) { S.ds = ds.ds; S.dsWarnings = ds.warnings; if (ds.warnings.length) toast("Opened the DS draft. " + ds.warnings.length + " note" + (ds.warnings.length > 1 ? "s" : "") + " saved in the JSON."); }
   if (r.error) { toast(r.error); return; }
   if (r.pageMismatch) toast("File has " + r.pageMismatch + " pages; this copy has " + pages.length + ".");
@@ -1356,7 +1466,7 @@ $("#qpZl").onclick = () => qpSetZoom(1);
 $("#qpBody").addEventListener("wheel", (e) => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); qpSetZoom(qpZoom + (e.deltaY < 0 ? 0.1 : -0.1)); }, { passive: false });
 $("#qpLink").onclick = () => { const u = safeUrl(S.meta.paperLink); if (u) window.open(u, "_blank", "noopener,noreferrer"); };
 $("#fileQp").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) qpLoad(f); };
-pagesEl.addEventListener("click", (e) => { const b = e.target.closest("[data-pr]"); if (!b) return; const pg = b.closest(".pg"); if (pg) rotatePage(+pg.dataset.i, +b.dataset.pr); });
+// The Left / Right / 180° page buttons were taken out. A turn that is already in a loaded JSON (S.rot) is still shown and exported.
 $("#btnSubmit").onclick = submitReview;
 $("#btnUndo").onclick = undo; $("#btnRedo").onclick = redo;
 $("#btnFb").onclick = () => { finalizeSel(); selId = null; fbOn = !fbOn; updateFbBtn(); renderOpts(); renderOverlays(); };
@@ -1366,13 +1476,14 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".menuWrap")) 
 $$("#menu button, #moreMenu button").forEach((b) => (b.onclick = () => {
   $("#menu").hidden = true; $("#moreMenu").hidden = true; const k = b.dataset.act;
   if (k === "json") exportGuard(saveJson);
+  else if (k === "ds") exportGuard(saveDs);
   else if (k === "pdf") exportGuard(savePdf);
   else if (k === "html") exportGuard(saveHtml);
   else if (k === "resume" || k === "draft") { if (!pages.length) { toast("Open a copy first."); return; } jsonMode = k; $("#fileJson").click(); }
   else if (k === "reset") {
     openModal(`<h2>Clear all?</h2><p>Removes every annotation and mark on this copy.</p><div class="mfoot"><button class="btn" id="rc">Cancel</button><button class="btn primary" id="rok">Clear</button></div>`, () => {
       $("#rc").onclick = closeModal;
-      $("#rok").onclick = () => { S.anns = []; S.overall = ""; S.aiLoaded = false; S.questions.forEach((q) => { q.marks = null; q.attempted = true; q.edge = []; q.params.forEach((p) => { p.marks = null; p.feedback = ""; }); }); selId = null; commit(); closeModal(); renderAll(); };
+      $("#rok").onclick = () => { S.anns.forEach((a) => noteRemoved(S, a, "cleared")); S.anns = []; S.overall = ""; S.aiLoaded = false; S.questions.forEach((q) => { q.marks = null; q.attempted = true; q.edge = []; q.params.forEach((p) => { p.marks = null; p.feedback = ""; }); }); selId = null; commit(); closeModal(); renderAll(); };
     });
   }
 }));

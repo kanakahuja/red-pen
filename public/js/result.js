@@ -20,10 +20,6 @@ export function buildResult({ S, pages, fileName, qpName, now }) {
   const live = S.anns.filter((a) => !a._draft);
   const ds = S.ds || null, dsCb = ds && ds.callback, dsMeta = (dsCb && dsCb.meta) || {};
   const warnings = (S.dsWarnings || []).map((w) => ({ ...w }));
-  const gaps = ["student_id", "test_id", "test_date", "student_contact"];
-  if (!m.testDate) gaps.push("test_date_is_evaluation_date"); else gaps.splice(gaps.indexOf("test_date"), 1);
-  if (m.contact) gaps.splice(gaps.indexOf("student_contact"), 1);
-  gaps.push("model_answers");
 
   const feedback = live.filter(isType1).sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x).map((a, i) => {
     const isBox = a.type === "box", k = a.type === "underline" ? "red" : (COLORS[a.color] ? a.color : "red");
@@ -70,9 +66,10 @@ export function buildResult({ S, pages, fileName, qpName, now }) {
   const ct = coverTotal(S);
   const res = {
     schema: RESULT_SCHEMA, cohort: S.cohort,
-    student: { id: m.studentId || null, name: clean(m.student), contact: clean(m.contact) || null },
-    test: { id: m.testId || null, name: upsc ? null : clean(m.test), code: upsc ? clean(m.test) : null, date: m.testDate || null, subject: clean(m.subject), total_marks: t.max, question_count: S.questions.length },
-    cohort_details: upsc ? { test_code: clean(m.test), contact: clean(m.contact) || null } : { course: "Foundation", class: clean(m.klass) || null, board: clean(m.board) || null },
+    // Only what Red Pen has. There is no input for a student id, test id, test date or contact, so they are not written (an older saved file that carried a contact or test date still shows it).
+    student: { name: clean(m.student), ...(clean(m.contact) ? { contact: clean(m.contact) } : {}) },
+    test: { ...(upsc ? { code: clean(m.test) } : { name: clean(m.test) }), ...(m.testDate ? { date: m.testDate } : {}), ...(clean(m.subject) ? { subject: clean(m.subject) } : {}), total_marks: t.max, question_count: S.questions.length },
+    cohort_details: upsc ? { test_code: clean(m.test), ...(clean(m.contact) ? { contact: clean(m.contact) } : {}) } : { course: "Foundation", ...(clean(m.klass) ? { class: clean(m.klass) } : {}), ...(clean(m.board) ? { board: clean(m.board) } : {}) },
     cover: { fields: fields.map(([label, value]) => ({ label, value })), marks_obtained: t.got, total_marks: t.max, percent: +t.pct.toFixed(1), remark: remarkOf(t.pct), cover_total_written: !!ct.ann },
     questions,
     parameters: upsc ? { names: S.questions[0] ? S.questions[0].params.map((p) => p.name) : [], max_marks: PARAM_MAX } : null,
@@ -84,14 +81,14 @@ export function buildResult({ S, pages, fileName, qpName, now }) {
     } : null,
     feedback, handwritten,
     pages: pages.map((p, i) => ({ page: i + 1, width: Math.round(p.w * 10) / 10, height: Math.round(p.h * 10) / 10, rotation: rotOf(S, i) })),
-    model_answers: null,
     evaluation: {
-      id: S.evalId || "", timestamp: when.toISOString(), started_at: S.startedAt || null, platform: PLATFORM, language: dsMeta.language || null,
-      model: dsMeta.model || null, evaluator: clean(m.reviewer) || null, source: ds ? "ds_draft_reviewed_in_redpen" : "redpen_reviewer", file: fileName || "", file_base: fileBase(S, ""),
-      question_paper: qpName || "",
+      id: S.evalId || "", timestamp: when.toISOString(), ...(S.startedAt ? { started_at: S.startedAt } : {}), platform: PLATFORM,
+      ...(clean(m.reviewer) ? { evaluator: clean(m.reviewer) } : {}), source: ds ? "ds_draft_reviewed_in_redpen" : "redpen_reviewer", file: fileName || "", file_base: fileBase(S, ""),
+      ...(qpName ? { question_paper: qpName } : {}),
+      // from the DS callback, only when a DS draft was opened
+      ...(dsMeta.language || dsMeta.model ? { ds_draft: { ...(dsMeta.language ? { language: dsMeta.language } : {}), ...(dsMeta.model ? { model: dsMeta.model } : {}) } } : {}),
     },
-    feedback_interactions: [], overall_rating: null,
-    data_gaps: gaps, warnings,
+    warnings,
   };
   if (!clean(m.student)) res.warnings.push({ code: "student_name_missing", message: "Student name is missing." });
   if (!S.testTotal && t.max !== t.sumMax) res.warnings.push({ code: "totals_differ", message: "Test total and the sum of question marks differ." });

@@ -5,7 +5,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const r4 = (v) => Math.round(v * 10000) / 10000;
 
-export const RECT = ["box", "circle", "pen"];
+export const RECT = ["box", "circle", "pen", "bracket_open", "bracket_close"];
 export const isRect = (a) => RECT.indexOf(a.type) >= 0;
 
 // Text size is stored in px relative to a 360px-wide page.
@@ -53,6 +53,7 @@ export function fresh(reviewer) {
     questions: [],
     overall: "",
     anns: [],
+    removedAi: [],
     aiLoaded: false,
   };
 }
@@ -67,6 +68,9 @@ export function normalize(S) {
   S.inputErrors = S.inputErrors || [];
   S.overall = S.overall || "";
   S.anns = S.anns || [];
+  S.anns.forEach(ensureAid);
+  { let mx = S.anns.reduce((m, a) => Math.max(m, a.seq || 0), 0); S.anns.forEach((a) => { if (!a.seq) a.seq = ++mx; }); S.seqNext = Math.max(S.seqNext || 0, mx + 1); }
+  S.removedAi = Array.isArray(S.removedAi) ? S.removedAi : [];
   S.questions = (S.questions || []).map((q) => {
     const old = {};
     (q.params || []).forEach((p) => { old[p.name] = p; });
@@ -104,7 +108,7 @@ export function coverTotal(S) {
 
 // How many marks are on the copy (or on one question). Boxes are counted by colour.
 export function countMarks(S, qid) {
-  const c = { total: 0, box_red: 0, box_yellow: 0, box_green: 0, tick: 0, cross: 0, underline: 0, strike: 0, score: 0, stamp: 0, text: 0, circle: 0, pen: 0 };
+  const c = { total: 0, box_red: 0, box_yellow: 0, box_green: 0, tick: 0, cross: 0, underline: 0, strike: 0, score: 0, stamp: 0, text: 0, circle: 0, pen: 0, bracket_open: 0, bracket_close: 0, arrow: 0 };
   S.anns.forEach((a) => {
     if (a._draft || a.total) return;
     if (qid != null && a.q !== qid) return;
@@ -142,6 +146,48 @@ export function core(a) {
     a.color || "", a.text || "", a.value || "", a.stamp || "", a.q]);
 }
 export const isEdited = (a) => a.src === "ai" && a.orig && a.orig !== core(a);
+
+/* ---------- identity and provenance (schema 1.4) ----------
+   aid  = permanent annotation id. It never changes and is never reused, even after saving and reopening.
+   df   = derived_from: where an AI annotation came from { manifest_file_id, kind, index, annotation_id }.
+   S.removedAi = AI annotations the SME deleted (kept, because "the AI proposed it and the SME rejected it" is data). */
+export const newAid = () => {
+  const c = typeof crypto !== "undefined" && crypto.getRandomValues ? crypto : null;
+  if (c) { const b = new Uint8Array(6); c.getRandomValues(b); return "a-" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""); }
+  return "a-" + Math.random().toString(16).slice(2, 14).padEnd(12, "0");
+};
+export const ensureAid = (a) => { if (!a.aid) a.aid = newAid(); return a; };
+// Creation order inside one evaluation: 1, 2, 3 ... A mark keeps its number for life. A number is never given out twice, even after a delete.
+export const nextSeq = (S) => { if (!S.seqNext) S.seqNext = (S.anns || []).reduce((m, a) => Math.max(m, a.seq || 0), 0) + 1; return S.seqNext++; };
+// The AI version of a mark as an object (for the JSON), and back to the fingerprint string that isEdited compares.
+export function origObject(a) {
+  if (!a || a.src !== "ai" || !a.orig) return null;
+  let t; try { t = JSON.parse(a.orig); } catch (e) { return null; }
+  if (!Array.isArray(t)) return null;
+  const o = { type: t[0], page: t[1] + 1, x: t[2], y: t[3] };
+  if (t[4]) o.width = t[4];
+  if (t[5]) o.height = t[5];
+  if (t[6]) o.color = t[6];
+  if (t[7]) o.text = t[7];
+  if (t[8]) o.value = t[8];
+  if (t[9]) o.stamp = t[9];
+  if (t[10]) o.question = t[10];
+  return o;
+}
+export function origString(o) {
+  if (!o || typeof o !== "object") return "";
+  return JSON.stringify([o.type, (o.page || 1) - 1, r4(o.x || 0), r4(o.y || 0), r4(o.width || 0), r4(o.height || 0), o.color || "", o.text || "", o.value || "", o.stamp || "", o.question == null ? 0 : o.question]);
+}
+// Call before an annotation is deleted. Only AI annotations are recorded; the SME's own marks are simply gone.
+export function noteRemoved(S, a, reason) {
+  if (!a || a.src !== "ai") return;
+  S.removedAi = S.removedAi || [];
+  if (a.aid && S.removedAi.some((r) => r.annotation_id === a.aid)) return;
+  S.removedAi.push({
+    ...(a.aid ? { annotation_id: a.aid } : {}), ...(a.df ? { derived_from: a.df } : {}), type: a.type, page: a.page + 1, ...(a.total ? {} : { question: a.q }),
+    removed_at: new Date().toISOString(), reason: reason || "deleted", ...(origObject(a) ? { ai_original: origObject(a) } : {}),
+  });
+}
 
 /* ---------- checks before a download ---------- */
 
@@ -183,6 +229,8 @@ export function check(S, pageCount, opts) {
     else if (g < 0 || g > mx) B(`Q${q.id}: marks must be between 0 and ${mx}.`, { q: q.id });
     else if (!half(g)) B(`Q${q.id}: marks go in steps of 0.5.`, { q: q.id });
   });
+  S.anns.filter((a) => a.type === "text" && !a._draft && a.rp && !a.pol && String(a.value || "").trim())
+    .forEach((a) => B(`Q${a.q}: a text mark on page ${a.page + 1} has no polarity. Open it and choose one.`, { id: a.id }));
   S.anns.filter((a) => a.type === "box" && !a._draft && !String(a.text || "").trim())
     .forEach((a) => B(`Q${a.q}: box #${nums[a.id]} needs a comment.`, { id: a.id }));
   // No bonus or extra marks: the total can never be more than the test total.
