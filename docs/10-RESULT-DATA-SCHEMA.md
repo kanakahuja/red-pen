@@ -157,3 +157,5 @@ The callback has `userScore`, per question `questionNumber`, `userScore`, `total
 - New cohort: add its fields to `cohort_details` and the cover fields in `result.js`, and its pages in `pdfpages.js` / `resulthtml.js`. Common parts need no change.
 - New annotation type: add it to the type lists in `export.js` and `importer.js`, to `geometry.js` (so it gets a `bb`) and to `dsout.js`.
 - New DS annotation or op type: add one branch in `ds.js`. Until then it is kept in `ds_source` and flagged in `warnings`.
+
+A picture-by-picture explanation of `x`, `y`, `width`, `height` and `bb` for every mark, and of where the question type is stored, is in `docs/14-MARK-COORDINATES.html`.

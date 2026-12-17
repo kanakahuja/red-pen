@@ -29,7 +29,7 @@ export const BOARDS = ["CBSE", "ICSE"];
 export const CLASSES = ["9", "10"];
 // Subject dropdown per team. "Others" lets the SME type a subject that is not listed.
 export const SUBJECTS = {
-  foundation: ["Physics", "Chemistry", "Biology", "SST", "Math"],
+  foundation: ["Physics", "Chemistry", "Biology", "SST", "Math", "English"],
   upsc: [
     "Modern History", "Art and Culture, Ancient and Medieval India", "Ancient and Medieval India",
     "World History & Post-Independence", "Geography", "Society", "Polity and constitution", "Governance",
@@ -88,8 +88,8 @@ export const SPR = {
   "Incomplete": sp("incomplete.png", 252, 110, 14.5),
   "Irrelevant": sp("irrelevant.png", 220, 106, 12.7),
   "arrow":      sp("arrow.svg", 68, 19, 10),
-  "bracket_open":  sp("bracket-open.svg", 22, 115, 0),
-  "bracket_close": sp("bracket-close.svg", 22, 115, 0),
+  "bracket_open":  sp("bracket-open.svg", 9, 31, 0),
+  "bracket_close": sp("bracket-close.svg", 9, 31, 0),
 };
 export const SPRIMG = {};
 if (typeof Image !== "undefined") {

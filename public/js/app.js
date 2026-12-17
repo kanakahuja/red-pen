@@ -299,11 +299,11 @@ function setSpr(el,key,a){ const sp=SPR[key]; el.style.width=(sp.cq*(a.sc||1))+"
 // Ticks, crosses, stamps and circled scores are resized by dragging their corner.
 const isBracket=a=>a.type==="bracket_open"||a.type==="bracket_close";
 const isScalable=a=>a.type==="tick"||a.type==="arrow"||a.type==="cross"||a.type==="score"||(a.type==="stamp"&&!!SPR[a.stamp]);
-// Usual size of a bracket: 12% of the page as shown, and as wide as the picture is (22 x 115). Stored on the page as opened,
+// Usual size of a bracket: 12% of the page as shown, and as wide as the picture is (9 x 31). Stored on the page as opened,
 // so the two sizes swap when the reviewer has turned the page sideways.
 function bracketSize(pg){
   const p=pages[pg], odd=rotOf(pg)%180!==0, Rs=p?(odd?p.h/p.w:p.w/p.h):.7;
-  const sh=.12, sw=sh*(22/115)/Rs; return odd?{w:r4(sh),h:r4(sw)}:{w:r4(sw),h:r4(sh)};
+  const sh=.12, sw=sh*(SPR.bracket_open.w/SPR.bracket_open.h)/Rs; return odd?{w:r4(sh),h:r4(sw)}:{w:r4(sw),h:r4(sh)};
 }
 function annEl(a,num){
   const el=document.createElement("div"); el.className="an "+a.type; el.dataset.id=a.id; geom(el,a);
